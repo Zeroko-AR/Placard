@@ -60,10 +60,18 @@ export async function cargarImagen(file, maximo = 1024) {
 
 // Borra el fondo liso: "inunda" desde los bordes todos los píxeles parecidos al color del fondo.
 // tolerancia: 0..100. Devuelve un canvas nuevo con transparencia, recortado a la prenda.
+// Si la foto ya viene sin fondo (por ejemplo, recortada con el iPhone), la respeta.
+export function yaSinFondo(c) {
+  const d = c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data;
+  let t = 0; for (let i = 3; i < d.length; i += 16) if (d[i] < 20) t++;
+  return t / (d.length / 16) > 0.05;
+}
+
 export function borrarFondo(origen, tolerancia = 30) {
   const w = origen.width, h = origen.height;
   const ctx = origen.getContext("2d", { willReadFrequently: true });
   const src = ctx.getImageData(0, 0, w, h).data;
+  if (yaSinFondo(origen)) tolerancia = 0;
   // Color de fondo: promedio de los bordes
   let r = 0, g = 0, b = 0, n = 0;
   const muestra = i => { r += src[i]; g += src[i + 1]; b += src[i + 2]; n++; };
@@ -74,7 +82,7 @@ export function borrarFondo(origen, tolerancia = 30) {
   const dist2 = i => (src[i] - r) ** 2 + (src[i + 1] - g) ** 2 + (src[i + 2] - b) ** 2;
   const fondo = new Uint8Array(w * h), cola = new Int32Array(w * h);
   let ini = 0, fin = 0;
-  const empujar = p => { if (!fondo[p] && dist2(p * 4) < lim2) { fondo[p] = 1; cola[fin++] = p; } };
+  const empujar = p => { if (!fondo[p] && (src[p * 4 + 3] < 20 || dist2(p * 4) < lim2)) { fondo[p] = 1; cola[fin++] = p; } };
   for (let x = 0; x < w; x++) { empujar(x); empujar((h - 1) * w + x); }
   for (let y = 0; y < h; y++) { empujar(y * w); empujar(y * w + w - 1); }
   while (ini < fin) {
@@ -92,7 +100,7 @@ export function borrarFondo(origen, tolerancia = 30) {
       const xx = x + dx, yy = y + dy;
       if (xx >= 0 && yy >= 0 && xx < w && yy < h) { s += fondo[yy * w + xx]; c++; }
     }
-    const a = Math.round(255 * (1 - s / c));
+    const a = Math.min(src[p * 4 + 3], Math.round(255 * (1 - s / c)));
     o[p * 4] = src[p * 4]; o[p * 4 + 1] = src[p * 4 + 1]; o[p * 4 + 2] = src[p * 4 + 2]; o[p * 4 + 3] = a;
     if (a > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   }
