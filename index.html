@@ -158,6 +158,20 @@
   .perfil { display: flex; gap: 8px; margin-bottom: 14px; }
   .perfil button { flex: 1; padding: 10px; border-radius: 22px; border: 2px solid var(--sec); background: #fff; color: var(--sec); font-size: 15px; font-weight: 600; }
   .perfil button[aria-pressed="true"] { background: var(--sec); color: #fff; }
+  .pcard { background: #fff; border-radius: 16px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+  .pcard h3 { font-size: 13px; color: var(--pri); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 10px; }
+  .pcard .perfil { margin: 12px 0 6px; } .pcard .nota { margin: 0 0 8px; }
+  .yo { display: flex; align-items: center; gap: 12px; }
+  .avatar { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--sec); color: #fff; font-weight: 700; font-size: 24px; display: grid; place-items: center; }
+  #nombreUsuario { flex: 1; min-width: 0; font-size: 16px; padding: 10px; border: 1px solid #ccd; border-radius: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chips button { padding: 7px 12px; border-radius: 16px; border: 1.5px solid #c8d3ea; background: #fff; font-size: 14px; color: var(--texto); }
+  .chips button[aria-pressed="true"] { background: var(--pri); border-color: var(--pri); color: #fff; }
+  .puntos { display: flex; flex-wrap: wrap; gap: 10px; }
+  .puntos button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1.5px #ccd; padding: 0; }
+  .puntos button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--pri); }
+  .pcard .campo, .pcard .mifoto { box-shadow: none; border: 0; border-bottom: 1px solid #eee; border-radius: 0; padding: 8px 0; margin: 0; }
+  .pcard .mifoto { border: 0; }
 </style>
 </head>
 <body data-perfil="hombre">
@@ -174,7 +188,6 @@
   <button data-vista="app" aria-current="page">Placard</button>
   <button data-vista="misprendas">Mis prendas</button>
   <button data-vista="perfilVista">Perfil</button>
-  <button data-vista="medidas">Medidas</button>
   <button data-vista="copia">Copia de seguridad</button>
 </nav>
 <main id="app" class="vista"></main>
@@ -261,21 +274,29 @@
   <p class="aviso" id="avisoCopia"></p>
 </section>
 <section id="perfilVista" class="vista" hidden>
-  <p>Elegí tu perfil: cambia los colores de la app y las prendas que podés cargar.</p>
-  <div class="perfil" id="perfil">
-    <button data-perfil="hombre">Hombre</button><button data-perfil="mujer">Mujer</button>
+  <div class="pcard">
+    <div class="yo"><div class="avatar" id="avatar">?</div>
+      <input id="nombreUsuario" type="text" maxlength="30" placeholder="Tu nombre" autocomplete="given-name"></div>
+    <div class="perfil" id="perfil">
+      <button data-perfil="hombre">Hombre</button><button data-perfil="mujer">Mujer</button>
+    </div>
+    <p class="nota">El género cambia los colores de la app y las prendas que podés cargar.</p>
   </div>
-</section>
-<section id="medidas" class="vista" hidden>
-  <div class="mifoto">
-    <img id="miFotoPrev" alt="" hidden>
-    <div><b>Tu foto de cuerpo entero</b><small>De frente, parado derecho, con buena luz. Se usa solo para la prueba con IA.</small>
-      <label class="sec elegir-chico">Elegir foto<input type="file" accept="image/*" id="miFotoInput" hidden></label></div>
+  <div class="pcard"><h3>Mis estilos</h3><div class="chips" id="estilos"></div></div>
+  <div class="pcard"><h3>Colores que más uso</h3><div class="puntos" id="coloresFav"></div></div>
+  <div class="pcard"><h3>Mis medidas</h3>
+    <p class="nota">Quedan guardadas solo en este celu.</p>
+    <form id="formMedidas"></form>
+    <button class="guardar" id="guardarMedidas">Guardar medidas</button>
+    <div class="aviso" id="avisoMedidas"></div>
   </div>
-  <p>Tus medidas quedan guardadas solo en este celu. El personaje las va a usar para acomodar la ropa a escala.</p>
-  <form id="formMedidas"></form>
-  <button class="guardar" id="guardarMedidas">Guardar</button>
-  <div class="aviso" id="avisoMedidas"></div>
+  <div class="pcard"><h3>Foto para la IA</h3>
+    <div class="mifoto">
+      <img id="miFotoPrev" alt="" hidden>
+      <div><b>Tu foto de cuerpo entero</b><small>De frente, parado derecho, con buena luz. Se usa solo para la prueba con IA.</small>
+        <label class="sec elegir-chico">Elegir foto<input type="file" accept="image/*" id="miFotoInput" hidden></label></div>
+    </div>
+  </div>
 </section>
 
 <script>
@@ -544,7 +565,7 @@ document.getElementById("importar").onchange = async e => {
   } catch (err) { aviso.textContent = "No se pudo recuperar: " + err.message; }
   e.target.value = "";
 };
-document.getElementById("irAMiFoto").onclick = () => irA("medidas", "Medidas");
+document.getElementById("irAMiFoto").onclick = () => irA("perfilVista", "Perfil");
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 const frescos = Promise.all(["prendas.js", "ia.js", "ilustraciones.js", "dibujo.js"].map(f => fetch(f, { cache: "no-cache" }).catch(() => null)));
 
@@ -601,6 +622,30 @@ document.getElementById("guardarMedidas").onclick = () => {
   aviso.textContent = "Medidas guardadas";
   setTimeout(() => aviso.textContent = "", 2000);
 };
+// Nombre, estilos y colores preferidos (se guardan al tocar)
+const nombreIn = document.getElementById("nombreUsuario");
+const pintarAvatar = () => document.getElementById("avatar").textContent = (nombreIn.value.trim()[0] || "?").toUpperCase();
+nombreIn.value = localStorage.getItem("placard-nombre") || ""; pintarAvatar();
+nombreIn.oninput = () => { localStorage.setItem("placard-nombre", nombreIn.value.trim()); pintarAvatar(); };
+const ESTILOS = ["Urbano", "Deportivo", "Casual", "Clásico", "Elegante", "Minimalista", "Vintage", "Skater"];
+const COLORES_FAV = [["Negro", "#232323"], ["Blanco", "#f7f7f5"], ["Azul marino", "#1d3b6e"], ["Gris", "#9ea3a8"], ["Verde oliva", "#6b7a3a"],
+  ["Rojo", "#c0392b"], ["Beige", "#d9c7a7"], ["Celeste", "#8ec5ea"], ["Marrón", "#6e4a2e"], ["Rosa", "#f2a7c3"]];
+function elegibles(contId, clave, lista, armar) {
+  const cont = document.getElementById(contId), sel = new Set(JSON.parse(localStorage.getItem(clave) || "[]"));
+  for (const it of lista) {
+    const val = Array.isArray(it) ? it[0] : it, b = armar(it);
+    b.type = "button"; b.setAttribute("aria-pressed", String(sel.has(val)));
+    b.onclick = () => {
+      sel.has(val) ? sel.delete(val) : sel.add(val);
+      b.setAttribute("aria-pressed", String(sel.has(val)));
+      localStorage.setItem(clave, JSON.stringify([...sel]));
+    };
+    cont.appendChild(b);
+  }
+}
+elegibles("estilos", "placard-estilos", ESTILOS, n => { const b = document.createElement("button"); b.textContent = n; return b; });
+elegibles("coloresFav", "placard-colores", COLORES_FAV, ([n, hex]) => {
+  const b = document.createElement("button"); b.style.background = hex; b.title = n; b.setAttribute("aria-label", n); return b; });
 aplicarPerfil();
 document.querySelectorAll("#perfil button").forEach(b => b.onclick = () => {
   localStorage.setItem("placard-perfil", b.dataset.perfil); aplicarPerfil(); pintarTipos();
