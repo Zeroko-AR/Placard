@@ -436,6 +436,7 @@ document.getElementById("importar").onchange = async e => {
   e.target.value = "";
 };
 document.getElementById("irAMiFoto").onclick = () => irA("medidas", "Medidas");
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 const frescos = Promise.all(["prendas.js", "ia.js"].map(f => fetch(f, { cache: "no-cache" }).catch(() => null)));
 
 // ---------- Menú ----------
