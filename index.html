@@ -67,8 +67,8 @@
                   padding: 14px 20px; font-size: 16px; color: #333; }
   .panel button[aria-current="page"] { background: #eee; font-weight: 600; }
   .vista[hidden] { display: none !important; }
-  #medidas { flex: 1; overflow-y: auto; padding: 4px 16px 24px; }
-  #medidas p { font-size: 13px; color: #666; margin-bottom: 12px; }
+  #medidas, #perfilVista { flex: 1; overflow-y: auto; padding: 4px 16px 24px; }
+  #medidas p, #perfilVista p { font-size: 13px; color: #666; margin-bottom: 12px; }
   .campo { display: flex; align-items: center; justify-content: space-between; background: #fff;
            border: 1px solid #ddd; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
   .campo label { font-size: 15px; color: #333; }
@@ -173,6 +173,7 @@
 <nav class="panel" id="panel" aria-label="Menú">
   <button data-vista="app" aria-current="page">Placard</button>
   <button data-vista="misprendas">Mis prendas</button>
+  <button data-vista="perfilVista">Perfil</button>
   <button data-vista="medidas">Medidas</button>
   <button data-vista="copia">Copia de seguridad</button>
 </nav>
@@ -259,11 +260,13 @@
   <p class="nota">Recuperar agrega las prendas de la copia a las que ya tenés.</p>
   <p class="aviso" id="avisoCopia"></p>
 </section>
-<section id="medidas" class="vista" hidden>
-  <p><b>Perfil</b>: cambia los colores de la app y las prendas que podés cargar.</p>
+<section id="perfilVista" class="vista" hidden>
+  <p>Elegí tu perfil: cambia los colores de la app y las prendas que podés cargar.</p>
   <div class="perfil" id="perfil">
     <button data-perfil="hombre">Hombre</button><button data-perfil="mujer">Mujer</button>
   </div>
+</section>
+<section id="medidas" class="vista" hidden>
   <div class="mifoto">
     <img id="miFotoPrev" alt="" hidden>
     <div><b>Tu foto de cuerpo entero</b><small>De frente, parado derecho, con buena luz. Se usa solo para la prueba con IA.</small>
