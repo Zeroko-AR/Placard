@@ -2,6 +2,7 @@
 // Colores y luces son provisorios (grises): la estética se decide más adelante.
 import * as THREE from "./vendor/three.module.min.js";
 import { cargarDatos, ajustar } from "./cuerpo/cuerpo.js";
+import { crearPrenda } from "./ropa.js";
 
 // Alturas de cada zona como fracción de la altura del cuerpo.
 const ZONAS = { cabeza: [0.87, 1.03], torso: [0.50, 0.87], piernas: [0.07, 0.50], calzado: [-0.01, 0.07] };
@@ -31,12 +32,31 @@ export async function iniciar({ lienzo, piso, zonas, medidas }) {
   const cam = new THREE.PerspectiveCamera(20, 1, 0.1, 50);
   let alto = 1.75;
 
+  let ultimo = null, puesto = {}, mallas = {}, version = 0;
   function actualizar() {
-    const { V } = ajustar(datos, medidas());
+    const { V, Va } = ajustar(datos, medidas());
     pos.array.set(V.subarray(0, nb * 3)); pos.needsUpdate = true;
     geo.computeVertexNormals(); geo.computeBoundingSphere();
+    ultimo = { V, Va, N: geo.getAttribute("normal").array };
     let top = 0; for (let i = 1; i < nb * 3; i += 3) top = Math.max(top, V[i]);
-    alto = top; encuadrar(); dibujar();
+    alto = top; encuadrar();
+    const antes = puesto; puesto = {}; vestir(antes);
+    dibujar();
+  }
+
+  // Pone las prendas elegidas: { cabeza: prenda|null, torso: ..., piernas: ..., calzado: ... }
+  async function vestir(sel) {
+    const v = ++version;
+    for (const [zona, prenda] of Object.entries(sel)) {
+      const id = prenda && prenda.frente ? prenda.id : null;
+      if ((puesto[zona] || null) === id && mallas[zona] !== undefined) continue;
+      puesto[zona] = id;
+      const malla = id ? await crearPrenda(datos, ultimo.V, ultimo.Va, ultimo.N, prenda) : null;
+      if (v !== version && puesto[zona] !== id) { continue; }
+      if (mallas[zona]) { grupo.remove(mallas[zona]); mallas[zona].traverse(o => o.geometry && o.geometry.dispose()); }
+      mallas[zona] = malla; if (malla) grupo.add(malla);
+      dibujar();
+    }
   }
 
   function encuadrar() {
@@ -76,5 +96,5 @@ export async function iniciar({ lienzo, piso, zonas, medidas }) {
 
   new ResizeObserver(() => { encuadrar(); dibujar(); }).observe(lienzo);
   actualizar();
-  return { actualizar };
+  return { actualizar, vestir, girar: a => { grupo.rotation.y = a; dibujar(); } };
 }

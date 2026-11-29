@@ -218,12 +218,14 @@ for (const slot of SLOTS) {
     ev.stopPropagation(); estado[slot.id] = btn.dataset.grupo; guardar();
     z.querySelectorAll(".switch button").forEach(x => x.setAttribute("aria-pressed", String(x === btn)));
     mostrarCartel(slot, z.offsetTop + z.offsetHeight / 2);
+    vestirTodo();
   });
   const mover = paso => {
     const items = itemsDe(slot), k = claveIdx(slot);
     indice[k] = ((indice[k] || 0) + paso + items.length) % items.length;
     localStorage.setItem("placard-indice", JSON.stringify(indice));
     mostrarCartel(slot, z.offsetTop + z.offsetHeight / 2);
+    vestirTodo();
   };
   // Tocar las flechitas
   z.querySelector(".ant").onclick = ev => { ev.stopPropagation(); mover(-1); };
@@ -236,6 +238,13 @@ for (const slot of SLOTS) {
     if (Math.abs(dx) > 30) mover(dx < 0 ? 1 : -1); else mostrarCartel(slot, z.offsetTop + z.offsetHeight / 2);
   });
 }
+
+function seleccion() {
+  const sel = {};
+  for (const slot of SLOTS) { const items = itemsDe(slot); sel[slot.id] = items[(indice[claveIdx(slot)] || 0) % items.length]; }
+  return sel;
+}
+function vestirTodo() { visor.then(v => v && v.vestir(seleccion())); }
 
 // Cuerpo 3D
 const visor = import("./visor.js").then(m => m.iniciar({
@@ -290,7 +299,7 @@ document.getElementById("guardarMedidas").onclick = () => {
 };
 // ---------- Mis prendas ----------
 const modP = import("./prendas.js");
-async function recargarPropias() { PROPIAS = await (await modP).listar(); }
+async function recargarPropias() { PROPIAS = await (await modP).listar(); vestirTodo(); }
 recargarPropias();
 const NOMBRE_SLOT = { cabeza: "Cabeza", torso: "Torso", piernas: "Piernas", calzado: "Calzado" };
 const NOMBRE_GRUPO = { remeras: "remeras", abrigos: "abrigos", verano: "verano", invierno: "invierno" };

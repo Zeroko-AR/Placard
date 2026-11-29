@@ -35,7 +35,7 @@ export function construir(d, p) {
   return V;
 }
 
-function junta(d, V, nombre) {
+export function junta(d, V, nombre) {
   const idx = d.meta.juntas[nombre]; const c = [0, 0, 0];
   for (const i of idx) { c[0] += V[i * 3]; c[1] += V[i * 3 + 1]; c[2] += V[i * 3 + 2]; }
   return c.map(x => x / idx.length);
@@ -106,14 +106,16 @@ export function ajustar(d, medidasCm) {
     const f0 = evalua(x), err = f0.reduce((a, v, i) => a + w[i] * (v - meta[i]) ** 2, 0);
     if (err > mejor.err) x = mejor.x;
   }
-  let V = construir(d, x);
-  const m = medir(d, V), s = altura / m.altura;
-  V = posarBrazos(d, V);
+  const Va = construir(d, x);
+  const m = medir(d, Va), s = altura / m.altura;
+  let V = posarBrazos(d, Va);
   let floor = 1e9;
   for (let i = 0; i < d.meta.nb; i++) floor = Math.min(floor, V[i * 3 + 1]);
-  for (let i = 0; i < V.length; i += 3) { V[i] *= s / 10; V[i + 1] = (V[i + 1] - floor) * s / 10; V[i + 2] *= s / 10; }
+  const aMetros = A => { for (let i = 0; i < A.length; i += 3) { A[i] *= s / 10; A[i + 1] = (A[i + 1] - floor) * s / 10; A[i + 2] *= s / 10; } };
+  aMetros(V); aMetros(Va);
   const fin = medir(d, V.map(v => v * 10));
-  return { V, params: x, logrado: Object.fromEntries(Object.entries(fin).map(([k, v]) => [k, Math.round(v * 10)])) };
+  // V: pose final (brazos abajo). Va: pose "A" (brazos abiertos), sirve para proyectar las fotos de la ropa.
+  return { V, Va, params: x, logrado: Object.fromEntries(Object.entries(fin).map(([k, v]) => [k, Math.round(v * 10)])) };
 }
 
 function resolver(A, b) {
