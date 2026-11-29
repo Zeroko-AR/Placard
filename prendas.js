@@ -31,15 +31,19 @@ export const tipoInfo = t => TIPOS.find(x => x[0] === t);
 let _db;
 function db() {
   return _db ||= new Promise((ok, mal) => {
-    const r = indexedDB.open("placard", 1);
-    r.onupgradeneeded = () => r.result.createObjectStore("prendas", { keyPath: "id" });
+    const r = indexedDB.open("placard", 2);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains("prendas")) d.createObjectStore("prendas", { keyPath: "id" });
+      if (!d.objectStoreNames.contains("ajustes")) d.createObjectStore("ajustes");
+    };
     r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error);
   });
 }
-async function tx(modo, fn) {
+async function tx(modo, fn, almacen = "prendas") {
   const d = await db();
   return new Promise((ok, mal) => {
-    const t = d.transaction("prendas", modo), st = t.objectStore("prendas");
+    const t = d.transaction(almacen, modo), st = t.objectStore(almacen);
     const req = fn(st);
     t.oncomplete = () => ok(req && req.result); t.onerror = () => mal(t.error);
   });
@@ -47,6 +51,8 @@ async function tx(modo, fn) {
 export const listar = async () => ((await tx("readonly", s => s.getAll())) || []).sort((a, b) => a.creada - b.creada);
 export const guardar = p => tx("readwrite", s => s.put(p));
 export const borrar = id => tx("readwrite", s => s.delete(id));
+export const leerAjuste = clave => tx("readonly", s => s.get(clave), "ajustes");
+export const guardarAjuste = (clave, valor) => tx("readwrite", s => s.put(valor, clave), "ajustes");
 
 // ---------- Imágenes ----------
 export async function cargarImagen(file, maximo = 1024) {

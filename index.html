@@ -93,6 +93,16 @@
   #nombrePrenda { width: 100%; font-size: 16px; padding: 10px; border: 1px solid #bbb; border-radius: 8px; }
   #cartel img { height: 56px; display: block; margin: 0 auto 4px; }
   #cartel { text-align: center; }
+  #probar { flex: 1; overflow-y: auto; padding: 8px 16px 24px; }
+  #lamina { width: 100%; border-radius: 8px; border: 1px solid #ddd; }
+  .pasos { font-size: 14px; color: #444; padding-left: 20px; margin: 12px 0; line-height: 1.5; }
+  #textoIA { white-space: pre-wrap; font-size: 12px; background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 8px; margin: 8px 0; }
+  details { margin-top: 12px; font-size: 14px; color: #555; }
+  .sec { border: 1px solid #aaa; background: #fff; color: #333; border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+  .mifoto { display: flex; gap: 12px; align-items: center; background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; }
+  .mifoto img { width: 64px; height: 96px; object-fit: cover; border-radius: 6px; }
+  .mifoto small { display: block; font-size: 11px; color: #888; margin: 2px 0 8px; }
+  .elegir-chico { display: inline-block; }
 </style>
 </head>
 <body>
@@ -140,7 +150,30 @@
     <div class="botones"><button class="sec atras">Atrás</button><button class="pri" id="guardarPrenda">Guardar</button></div>
   </div>
 </section>
+<section id="probar" class="vista" hidden>
+  <div id="probarSinFoto" hidden>
+    <p>Para probarte la ropa con IA necesito una foto tuya de cuerpo entero, de frente.</p>
+    <button class="guardar" id="irAMiFoto">Cargar mi foto</button>
+  </div>
+  <div id="probarListo" hidden>
+    <img id="lamina" alt="Tu foto y las prendas del outfit">
+    <ol class="pasos">
+      <li>Tocá <b>Compartir a Gemini</b> y elegí la app de Gemini.</li>
+      <li>En Gemini, <b>pegá el texto</b> (ya queda copiado) y enviá.</li>
+      <li>Guardá la foto que te genere.</li>
+    </ol>
+    <button class="guardar" id="compartirIA">Compartir a Gemini</button>
+    <details><summary>Ver el texto</summary><pre id="textoIA"></pre>
+      <button class="sec" id="copiarIA">Copiar texto</button></details>
+    <p class="aviso" id="avisoIA"></p>
+  </div>
+</section>
 <section id="medidas" class="vista" hidden>
+  <div class="mifoto">
+    <img id="miFotoPrev" alt="" hidden>
+    <div><b>Tu foto de cuerpo entero</b><small>De frente, parado derecho, con buena luz. Se usa solo para la prueba con IA.</small>
+      <label class="sec elegir-chico">Elegir foto<input type="file" accept="image/*" id="miFotoInput" hidden></label></div>
+  </div>
   <p>Tus medidas quedan guardadas solo en este celu. El personaje las va a usar para acomodar la ropa a escala.</p>
   <form id="formMedidas"></form>
   <button class="guardar" id="guardarMedidas">Guardar</button>
@@ -246,9 +279,34 @@ function seleccion() {
   for (const slot of SLOTS) { const items = itemsDe(slot); sel[slot.id] = items[(indice[claveIdx(slot)] || 0) % items.length]; }
   return sel;
 }
-document.getElementById("probarIA").onclick = e => {
-  const b = e.currentTarget; b.textContent = "Muy pronto"; setTimeout(() => b.textContent = "Probármelo con IA", 1800);
+let laminaActual = null, textoActual = "";
+document.getElementById("probarIA").onclick = async () => {
+  irA("probar", "Probar con IA");
+  const m = await modP, ia = await modIA;
+  const yo = await m.leerAjuste("miFoto");
+  document.getElementById("probarSinFoto").hidden = !!yo;
+  document.getElementById("probarListo").hidden = !yo;
+  if (!yo) return;
+  const sel = Object.values(seleccion()).filter(p => p && p.frente);
+  const aviso = document.getElementById("avisoIA");
+  if (!sel.length) { aviso.textContent = "Elegí al menos una prenda tuya en el placard (las de prueba no se mandan)."; }
+  else aviso.textContent = "";
+  laminaActual = await ia.armarLamina(yo, sel);
+  textoActual = ia.textoPedido(sel);
+  document.getElementById("lamina").src = URL.createObjectURL(laminaActual);
+  document.getElementById("textoIA").textContent = textoActual;
 };
+document.getElementById("compartirIA").onclick = async () => {
+  const ia = await modIA, aviso = document.getElementById("avisoIA");
+  try {
+    const r = await ia.compartir(laminaActual, textoActual);
+    aviso.textContent = r === "descargado" ? "Imagen descargada y texto copiado." : "Texto copiado: pegalo en Gemini.";
+  } catch (e) { if (e.name !== "AbortError") aviso.textContent = "No se pudo compartir: " + e.message; }
+};
+document.getElementById("copiarIA").onclick = async () => {
+  try { await navigator.clipboard.writeText(textoActual); document.getElementById("avisoIA").textContent = "Texto copiado."; } catch (e) {}
+};
+document.getElementById("irAMiFoto").onclick = () => irA("medidas", "Medidas");
 const frescos = Promise.all(["prendas.js", "ia.js"].map(f => fetch(f, { cache: "no-cache" }).catch(() => null)));
 
 // ---------- Menú ----------
@@ -296,6 +354,19 @@ document.getElementById("guardarMedidas").onclick = () => {
 };
 // ---------- Mis prendas ----------
 const modP = frescos.then(() => import("./prendas.js"));
+const modIA = frescos.then(() => import("./ia.js"));
+// Mi foto de cuerpo entero (en Medidas)
+async function pintarMiFoto() {
+  const yo = await (await modP).leerAjuste("miFoto"), img = document.getElementById("miFotoPrev");
+  if (yo) { img.src = URL.createObjectURL(yo); img.hidden = false; } else img.hidden = true;
+}
+pintarMiFoto();
+document.getElementById("miFotoInput").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const m = await modP, c = await m.cargarImagen(f, 1600);
+  const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.9));
+  await m.guardarAjuste("miFoto", blob); pintarMiFoto();
+};
 async function recargarPropias() { PROPIAS = await (await modP).listar(); pintarCollage(); }
 recargarPropias();
 const NOMBRE_SLOT = { cabeza: "Cabeza", torso: "Torso", piernas: "Piernas", calzado: "Calzado" };
