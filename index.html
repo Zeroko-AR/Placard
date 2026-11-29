@@ -336,7 +336,12 @@ for (const slot of SLOTS) {
   const ir = (i, suave = true) => {   // i = índice real
     const n = real(); if (!n) return;
     const p = con() ? i + 1 : ((i % n) + n) % n;
-    track.scrollTo({ left: p * track.clientWidth, behavior: suave ? "smooth" : "instant" });
+    if (suave) return track.scrollTo({ left: p * track.clientWidth, behavior: "smooth" });
+    // salto instantáneo: apagar el "imán" del carrusel un momento para que no lo devuelva
+    track.style.scrollSnapType = "none";
+    track.scrollLeft = p * track.clientWidth;
+    void track.offsetWidth;
+    requestAnimationFrame(() => track.style.scrollSnapType = "");
   };
   const actual = () => { const n = real(); return con() ? (((pos() - 1) % n) + n) % n : pos(); };
   f.querySelector(".ant").onclick = () => con() ? track.scrollTo({ left: (pos() - 1) * track.clientWidth, behavior: "smooth" }) : ir(actual() - 1);
