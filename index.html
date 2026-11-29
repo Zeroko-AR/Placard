@@ -18,7 +18,11 @@
   #lienzo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #zonas { position: absolute; inset: 0; pointer-events: none; }
   .zona { position: absolute; left: 0; right: 0; pointer-events: auto; }
-  .zona .switch { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }
+  .zona .switch { position: absolute; right: 8px; top: 8px; }
+  .flecha { position: absolute; top: 50%; transform: translateY(-50%); width: 36px; height: 44px; border: 0;
+            background: none; color: rgba(0,0,0,.28); font-size: 26px; line-height: 1; padding: 0; }
+  .flecha:active { color: rgba(0,0,0,.6); }
+  .flecha.ant { left: 4px; } .flecha.sig { right: 4px; }
   #piso { position: absolute; left: 0; right: 0; bottom: 0; cursor: grab; }
   #cartel { position: absolute; left: 50%; transform: translate(-50%, -50%); background: rgba(40,40,40,.85);
             color: #fff; font-size: 13px; padding: 6px 10px; border-radius: 6px; pointer-events: none; white-space: nowrap; }
@@ -132,7 +136,9 @@ const zonasEl = document.getElementById("zonas");
 for (const slot of SLOTS) {
   const z = document.createElement("div");
   z.className = "zona"; z.dataset.slot = slot.id;
-  if (slot.grupos) z.innerHTML = `<div class="switch">${slot.grupos.map(([g, t]) =>
+  z.innerHTML = `<button class="flecha ant" aria-label="${slot.titulo}: anterior">&#8249;</button>` +
+    `<button class="flecha sig" aria-label="${slot.titulo}: siguiente">&#8250;</button>`;
+  if (slot.grupos) z.innerHTML += `<div class="switch">${slot.grupos.map(([g, t]) =>
     `<button data-grupo="${g}" aria-pressed="${grupoDe(slot) === g}">${t}</button>`).join("")}</div>`;
   zonasEl.appendChild(z);
   z.querySelectorAll(".switch button").forEach(btn => btn.onclick = ev => {
@@ -140,16 +146,21 @@ for (const slot of SLOTS) {
     z.querySelectorAll(".switch button").forEach(x => x.setAttribute("aria-pressed", String(x === btn)));
     mostrarCartel(slot, z.offsetTop + z.offsetHeight / 2);
   });
+  const mover = paso => {
+    const items = itemsDe(slot), k = claveIdx(slot);
+    indice[k] = ((indice[k] || 0) + paso + items.length) % items.length;
+    localStorage.setItem("placard-indice", JSON.stringify(indice));
+    mostrarCartel(slot, z.offsetTop + z.offsetHeight / 2);
+  };
+  // Tocar las flechitas
+  z.querySelector(".ant").onclick = ev => { ev.stopPropagation(); mover(-1); };
+  z.querySelector(".sig").onclick = ev => { ev.stopPropagation(); mover(1); };
+  // Deslizar de costado
   let x0 = null;
-  z.addEventListener("pointerdown", e => { if (!e.target.closest(".switch")) x0 = e.clientX; });
+  z.addEventListener("pointerdown", e => { if (!e.target.closest(".switch, .flecha")) x0 = e.clientX; });
   z.addEventListener("pointerup", e => {
     if (x0 === null) return; const dx = e.clientX - x0; x0 = null;
-    const items = itemsDe(slot), k = claveIdx(slot);
-    if (Math.abs(dx) > 30) {
-      indice[k] = ((indice[k] || 0) + (dx < 0 ? 1 : -1) + items.length) % items.length;
-      localStorage.setItem("placard-indice", JSON.stringify(indice));
-    }
-    mostrarCartel(slot, z.offsetTop + z.offsetHeight / 2);
+    if (Math.abs(dx) > 30) mover(dx < 0 ? 1 : -1); else mostrarCartel(slot, z.offsetTop + z.offsetHeight / 2);
   });
 }
 
