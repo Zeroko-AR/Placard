@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Placard (borrador etapa 1)</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Placard">
+<style>
+  /* Borrador SIN estética: grises y fuente del sistema. Todo lo visual se decide con Franco más adelante. */
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body { font-family: system-ui, sans-serif; background: #f2f2f2; color: #222;
+         display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; }
+  header { padding: 10px 14px; font-size: 14px; color: #666; text-align: center; }
+  main { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 0 8px 12px; min-height: 0; }
+  .slot { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #fff;
+          border: 1px dashed #bbb; border-radius: 8px; overflow: hidden; }
+  .slot[data-slot="cabeza"] { flex: .7; }
+  .slot[data-slot="torso"] { flex: 1.4; }
+  .slot[data-slot="piernas"] { flex: 1.4; }
+  .slot[data-slot="calzado"] { flex: .7; }
+  .bar { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px;
+         font-size: 12px; color: #555; }
+  .switch { display: flex; border: 1px solid #aaa; border-radius: 6px; overflow: hidden; }
+  .switch button { border: 0; background: #fff; padding: 3px 8px; font-size: 12px; color: #444; }
+  .switch button[aria-pressed="true"] { background: #555; color: #fff; }
+  .track { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+           scrollbar-width: none; }
+  .track::-webkit-scrollbar { display: none; }
+  .item { flex: 0 0 100%; scroll-snap-align: center; display: flex; align-items: center;
+          justify-content: center; padding: 4px; }
+  .ph { height: 100%; max-height: 160px; aspect-ratio: 1; background: #ddd; border-radius: 6px;
+        display: flex; align-items: center; justify-content: center; text-align: center;
+        font-size: 13px; color: #555; padding: 6px; }
+  .dots { text-align: center; font-size: 11px; color: #999; padding-bottom: 3px; }
+</style>
+</head>
+<body>
+<header>Borrador etapa 1: deslizá cada franja a los costados. Las prendas son de prueba.</header>
+<main id="app"></main>
+
+<script>
+// Prendas de prueba. En la etapa 2 se reemplazan por tus fotos.
+const PRENDAS = [
+  { slot: "cabeza", grupo: null, nombre: "Sin nada" },
+  { slot: "cabeza", grupo: null, nombre: "Gorra negra" },
+  { slot: "cabeza", grupo: null, nombre: "Gorro de lana" },
+  { slot: "torso", grupo: "remeras", nombre: "Remera blanca" },
+  { slot: "torso", grupo: "remeras", nombre: "Remera estampada" },
+  { slot: "torso", grupo: "remeras", nombre: "Musculosa" },
+  { slot: "torso", grupo: "abrigos", nombre: "Buzo gris" },
+  { slot: "torso", grupo: "abrigos", nombre: "Campera de jean" },
+  { slot: "piernas", grupo: "verano", nombre: "Short" },
+  { slot: "piernas", grupo: "verano", nombre: "Bermuda" },
+  { slot: "piernas", grupo: "verano", nombre: "Malla" },
+  { slot: "piernas", grupo: "invierno", nombre: "Jean" },
+  { slot: "piernas", grupo: "invierno", nombre: "Jogging" },
+  { slot: "calzado", grupo: null, nombre: "Zapatillas" },
+  { slot: "calzado", grupo: null, nombre: "Ojotas" },
+  { slot: "calzado", grupo: null, nombre: "Borcegos" },
+];
+
+const SLOTS = [
+  { id: "cabeza", titulo: "Cabeza" },
+  { id: "torso", titulo: "Torso", grupos: [["remeras", "Remeras"], ["abrigos", "Abrigos"]] },
+  { id: "piernas", titulo: "Piernas", grupos: [["verano", "Verano"], ["invierno", "Invierno"]] },
+  { id: "calzado", titulo: "Calzado" },
+];
+
+// Estado guardado en el celu (se recuerda la elección de los switches)
+const estado = JSON.parse(localStorage.getItem("placard-estado") || "{}");
+const guardar = () => localStorage.setItem("placard-estado", JSON.stringify(estado));
+
+const app = document.getElementById("app");
+
+function render(slot) {
+  const el = document.querySelector(`[data-slot="${slot.id}"]`);
+  const grupo = slot.grupos ? (estado[slot.id] ||= slot.grupos[0][0]) : null;
+  const items = PRENDAS.filter(p => p.slot === slot.id && (!grupo || p.grupo === grupo));
+  el.querySelector(".track").innerHTML = items
+    .map(p => `<div class="item"><div class="ph">${p.nombre}</div></div>`).join("");
+  el.querySelector(".track").scrollLeft = 0;
+  el.querySelector(".dots").textContent = `1 / ${items.length}`;
+  el.querySelectorAll(".switch button").forEach(b =>
+    b.setAttribute("aria-pressed", String(b.dataset.grupo === grupo)));
+}
+
+for (const slot of SLOTS) {
+  const sec = document.createElement("section");
+  sec.className = "slot";
+  sec.dataset.slot = slot.id;
+  sec.innerHTML = `
+    <div class="bar"><span>${slot.titulo}</span>${
+      slot.grupos ? `<div class="switch">${slot.grupos.map(([g, t]) =>
+        `<button data-grupo="${g}">${t}</button>`).join("")}</div>` : ""}</div>
+    <div class="track"></div>
+    <div class="dots"></div>`;
+  app.appendChild(sec);
+  sec.querySelectorAll(".switch button").forEach(b => b.onclick = () => {
+    estado[slot.id] = b.dataset.grupo; guardar(); render(slot);
+  });
+  const track = sec.querySelector(".track");
+  track.addEventListener("scroll", () => {
+    const i = Math.round(track.scrollLeft / track.clientWidth);
+    sec.querySelector(".dots").textContent = `${i + 1} / ${track.children.length}`;
+  }, { passive: true });
+  render(slot);
+}
+</script>
+</body>
+</html>
