@@ -31,6 +31,18 @@
   .flecha:active { color: rgba(0,0,0,.6); }
   .flecha.ant { left: 4px; } .flecha.sig { right: 4px; }
   .fila .switch { position: absolute; right: 8px; top: 4px; z-index: 2; }
+  .acciones { display: flex; gap: 8px; margin: 6px 16px 14px; }
+  .acciones .probar { flex: 1; margin: 0; }
+  #outfits { flex: 1; overflow-y: auto; padding: 8px 16px 24px; }
+  #listaOutfits { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .outfit { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 8px; position: relative; display: flex;
+            flex-direction: column; align-items: center; gap: 2px; min-height: 200px; }
+  .outfit img { max-width: 80%; object-fit: contain; }
+  .outfit .i-cabeza { max-height: 30px; } .outfit .i-torso { max-height: 70px; } .outfit .i-piernas { max-height: 80px; } .outfit .i-calzado { max-height: 26px; }
+  .outfit .x { position: absolute; top: 4px; right: 4px; border: 0; background: rgba(255,255,255,.8); border-radius: 50%; width: 24px; height: 24px; color: #666; }
+  .outfit .confirmar { position: absolute; inset: 0; background: rgba(255,255,255,.95); border-radius: 10px; display: flex; flex-direction: column;
+                       align-items: center; justify-content: center; gap: 6px; font-size: 12px; }
+  .outfit .confirmar button { border: 1px solid #aaa; background: #fff; border-radius: 6px; padding: 4px 10px; font-size: 12px; }
   .probar { margin: 6px 16px 14px; padding: 12px; font-size: 15px; border-radius: 22px; border: 1px solid #aaa; background: #fff; color: #333; }
   .switch { display: flex; border: 1px solid #aaa; border-radius: 6px; overflow: hidden; }
   .switch button { border: 0; background: #fff; padding: 4px 8px; font-size: 12px; color: #444; }
@@ -120,6 +132,7 @@
 <nav class="panel" id="panel" aria-label="Menú">
   <button data-vista="app" aria-current="page">Placard</button>
   <button data-vista="misprendas">Mis prendas</button>
+  <button data-vista="outfits">Outfits</button>
   <button data-vista="medidas">Medidas</button>
   <button data-vista="copia">Copia de seguridad</button>
 </nav>
@@ -183,6 +196,9 @@
     <p class="nota">Es la función que viste: cargás las prendas en Google Fotos, armás el outfit y tocás "Try it on". No usa esta app.</p>
   </div>
 </section>
+<section id="outfits" class="vista" hidden>
+  <div id="listaOutfits"></div>
+</section>
 <section id="copia" class="vista" hidden>
   <p>Guardá un archivo con todas tus prendas, tu foto, tus medidas y tus outfits. Sirve si cambiás de celu o si el iPhone borra los datos de la app.</p>
   <button class="guardar" id="exportar">Guardar copia</button>
@@ -237,7 +253,8 @@ const guardar = () => localStorage.setItem("placard-estado", JSON.stringify(esta
 
 const app = document.getElementById("app");
 app.innerHTML = `<div id="collage"></div>
-  <button id="probarIA" class="probar">Probármelo con IA</button>`;
+  <div class="acciones"><button id="guardarOutfit" class="probar">Guardar outfit</button>
+  <button id="probarIA" class="probar">Probármelo con IA</button></div>`;
 
 const indice = JSON.parse(localStorage.getItem("placard-indice") || "{}");
 const grupoDe = slot => slot.grupos ? (estado[slot.id] ||= slot.grupos[0][0]) : null;
@@ -275,7 +292,8 @@ for (const slot of SLOTS) {
   let t;
   track.addEventListener("scroll", () => {
     clearTimeout(t);
-    t = setTimeout(() => { indice[claveIdx(slot)] = Math.round(track.scrollLeft / track.clientWidth); guardarIndice(); }, 120);
+    if (!track.clientWidth) return;
+    t = setTimeout(() => { if (!track.clientWidth) return; indice[claveIdx(slot)] = Math.round(track.scrollLeft / track.clientWidth); guardarIndice(); }, 120);
   }, { passive: true });
   f.querySelectorAll(".switch button").forEach(btn => btn.onclick = () => {
     estado[slot.id] = btn.dataset.grupo; guardar();
@@ -342,6 +360,54 @@ document.getElementById("probarHF").onclick = async () => {
     est.textContent = "No se pudo: " + (e.message || e) + ". Puede estar caído o sin cupo gratis; probá más tarde.";
   } finally { btn.disabled = false; }
 };
+// ---------- Outfits favoritos ----------
+const outfits = JSON.parse(localStorage.getItem("placard-outfits") || "[]");
+const guardarOutfits = () => localStorage.setItem("placard-outfits", JSON.stringify(outfits));
+document.getElementById("guardarOutfit").onclick = e => {
+  const sel = seleccion(), prendas = {};
+  for (const [z, p] of Object.entries(sel)) prendas[z] = p && p.id ? p.id : null;
+  const b = e.currentTarget;
+  if (!Object.values(prendas).some(Boolean)) { b.textContent = "Elegí prendas tuyas"; setTimeout(() => b.textContent = "Guardar outfit", 1600); return; }
+  const clave = JSON.stringify(prendas);
+  if (!outfits.some(o => JSON.stringify(o.prendas) === clave)) {
+    outfits.unshift({ id: Date.now().toString(36), fecha: Date.now(), prendas, grupos: { ...estado } }); guardarOutfits();
+  }
+  b.textContent = "¡Guardado!"; setTimeout(() => b.textContent = "Guardar outfit", 1600);
+};
+function pintarOutfits() {
+  const cont = document.getElementById("listaOutfits");
+  const porId = Object.fromEntries(PROPIAS.map(p => [p.id, p]));
+  cont.innerHTML = outfits.length ? "" : `<p class="vacio" style="grid-column: 1 / -1">Todavía no guardaste outfits. Armá uno en el placard y tocá "Guardar outfit".</p>`;
+  for (const o of outfits) {
+    const t = document.createElement("div"); t.className = "outfit";
+    for (const z of ["cabeza", "torso", "piernas", "calzado"]) {
+      const p = porId[o.prendas[z]]; if (!p) continue;
+      const img = document.createElement("img"); img.src = urlDe(p); img.className = "i-" + z; img.alt = p.nombre; t.appendChild(img);
+    }
+    const x = document.createElement("button"); x.className = "x"; x.innerHTML = "&times;"; x.setAttribute("aria-label", "Borrar outfit");
+    x.onclick = ev => {
+      ev.stopPropagation();
+      const c = document.createElement("div"); c.className = "confirmar";
+      c.innerHTML = `¿Borrar outfit?<div><button class="si">Sí</button> <button class="no">No</button></div>`;
+      c.onclick = e2 => e2.stopPropagation();
+      c.querySelector(".no").onclick = () => c.remove();
+      c.querySelector(".si").onclick = () => { outfits.splice(outfits.indexOf(o), 1); guardarOutfits(); pintarOutfits(); };
+      t.appendChild(c);
+    };
+    t.appendChild(x);
+    // Tocar un outfit lo pone en el placard
+    t.onclick = () => {
+      Object.assign(estado, o.grupos || {}); guardar();
+      for (const slot of SLOTS) {
+        const items = itemsDe(slot), i = items.findIndex(p => p.id && p.id === o.prendas[slot.id]);
+        indice[claveIdx(slot)] = i >= 0 ? i : 0;
+        filas[slot.id].querySelectorAll(".switch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.grupo === grupoDe(slot))));
+      }
+      guardarIndice(); irA("app", "Placard"); pintarCollage();
+    };
+    cont.appendChild(t);
+  }
+}
 document.getElementById("exportar").onclick = async () => {
   const aviso = document.getElementById("avisoCopia"); aviso.textContent = "Armando la copia…";
   try {
@@ -376,6 +442,8 @@ function irA(vista, titulo) {
     x.dataset.vista === vista ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"));
   document.getElementById("tituloVista").textContent = titulo;
   if (vista === "misprendas") pintarLista();
+  if (vista === "app") pintarCollage();
+  if (vista === "outfits") recargarPropias().then(pintarOutfits);
   cerrar();
 }
 document.querySelectorAll("#panel button").forEach(b => b.onclick = () => irA(b.dataset.vista, b.textContent));
