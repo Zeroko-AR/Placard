@@ -125,6 +125,8 @@
   .ajustes-dibujo input[type=color] { width: 44px; height: 32px; border: none; background: none; vertical-align: middle; }
   #descPrenda { width: 100%; font-size: 16px; padding: 10px; border: 1px solid #bbb; border-radius: 8px; }
   .por-texto { display: block; margin: 10px 0 0; }
+  .aviso-fondo { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #fff4e0; color: #7a4a00; font-size: 13px; line-height: 1.4; }
+  .aviso-fondo[hidden] { display: none; }
   #resultadoHF { width: 100%; border-radius: 8px; border: 1px solid #ddd; margin-top: 8px; }
   #lamina { width: 100%; border-radius: 8px; border: 1px solid #ddd; }
   .pasos { font-size: 14px; color: #444; padding-left: 20px; margin: 12px 0; line-height: 1.5; }
@@ -206,7 +208,8 @@
     <label class="guardar elegir">Elegir foto<input type="file" accept="image/*" hidden></label>
     <button class="sec por-texto" id="porTexto">Sin foto: describirla con palabras</button>
     <div class="vista-previa" hidden><canvas></canvas>
-      <label class="tol">Borrado de fondo <input type="range" min="0" max="100" value="30"></label></div>
+      <label class="tol">Borrado de fondo <input type="range" min="0" max="100" value="30"></label>
+      <div class="aviso-fondo" hidden><b>No pude separar la prenda del fondo.</b> La forma más fácil: en la app Fotos, abrí la foto, mantené apretada la prenda hasta que brille, tocá <b>Compartir → Guardar imagen</b> y elegí esa imagen nueva acá.</div></div>
     <div class="botones"><button class="sec cancelar">Cancelar</button><button class="pri siguiente" disabled>Siguiente</button></div>
   </div>
   <div class="paso" data-paso="espalda" hidden>
@@ -214,7 +217,8 @@
     <p>Opcional, pero ayuda a que la prenda se vea bien al girar.</p>
     <label class="guardar elegir">Elegir foto<input type="file" accept="image/*" hidden></label>
     <div class="vista-previa" hidden><canvas></canvas>
-      <label class="tol">Borrado de fondo <input type="range" min="0" max="100" value="30"></label></div>
+      <label class="tol">Borrado de fondo <input type="range" min="0" max="100" value="30"></label>
+      <div class="aviso-fondo" hidden><b>No pude separar la prenda del fondo.</b> La forma más fácil: en la app Fotos, abrí la foto, mantené apretada la prenda hasta que brille, tocá <b>Compartir → Guardar imagen</b> y elegí esa imagen nueva acá.</div></div>
     <div class="botones"><button class="sec atras">Atrás</button><button class="sec saltear">Saltear</button><button class="pri siguiente" disabled>Siguiente</button></div>
   </div>
   <div class="paso" data-paso="texto" hidden>
@@ -757,6 +761,11 @@ for (const lado of ["frente", "espalda"]) {
   const procesar = async () => {
     const res = (await modP).borrarFondo(original, +tol.value);
     lienzo.width = res.width; lienzo.height = res.height; lienzo.getContext("2d").drawImage(res, 0, 0);
+    // Si casi toda la foto quedó opaca, el fondo no se pudo borrar: aviso cómo recortarla con el iPhone.
+    const d = res.getContext("2d").getImageData(0, 0, res.width, res.height).data;
+    let op = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 128) op++;
+    const tapa = op / (d.length / 16), casiTodo = res.width * res.height > 0.95 * original.width * original.height;
+    prev.querySelector(".aviso-fondo").hidden = !(casiTodo || tapa > 0.9 && res.width * res.height > 0.8 * original.width * original.height);
     nueva[lado] = res;
     if (lado === "frente") { const D = await modD; Object.assign(nueva, D.analizarFoto(res)); nueva.forma = D.formaPlana(res); }
   };
