@@ -595,25 +595,36 @@ document.querySelectorAll("#panel button").forEach(b => b.onclick = () => irA(b.
 document.querySelectorAll("#pestanas button").forEach(b => b.onclick = () => irA(b.dataset.tab, "Placard"));
 
 // ---------- Medidas ----------
-const MEDIDAS = [
-  ["altura", "Altura", "parado, descalzo", "cm"],
-  ["pecho", "Pecho", "a la altura de las tetillas", "cm"],
-  ["cintura", "Cintura", "a la altura del ombligo", "cm"],
-  ["cadera", "Cadera", "por la parte más ancha", "cm"],
-  ["hombros", "Hombros", "de punta a punta, por la espalda", "cm"],
-  ["entrepierna", "Entrepierna", "del piso a la entrepierna", "cm"],
-  ["calzado", "Calzado", "talle argentino", "nº"],
-];
+// Medidas según el género (las claves comunes se comparten entre perfiles)
+const MED_BASE = {
+  altura: ["Altura", "parado, descalzo", "cm"],
+  pecho: ["Pecho", "a la altura de las tetillas", "cm"],
+  busto: ["Busto", "por la parte más saliente", "cm"],
+  bajoBusto: ["Bajo busto", "justo debajo del busto", "cm"],
+  cintura: ["Cintura", "a la altura del ombligo", "cm"],
+  cadera: ["Cadera", "por la parte más ancha", "cm"],
+  hombros: ["Hombros", "de punta a punta, por la espalda", "cm"],
+  brazo: ["Largo de brazo", "del hombro a la muñeca", "cm"],
+  entrepierna: ["Entrepierna", "del piso a la entrepierna", "cm"],
+  calzado: ["Calzado", "talle argentino", "nº"],
+};
+const MED_DE = {
+  hombre: ["altura", "pecho", "cintura", "cadera", "hombros", "brazo", "entrepierna", "calzado"],
+  mujer: ["altura", "busto", "bajoBusto", "cintura", "cadera", "hombros", "entrepierna", "calzado"],
+};
 const medidas = JSON.parse(localStorage.getItem("placard-medidas") || "{}");
-document.getElementById("formMedidas").innerHTML = MEDIDAS.map(([id, nombre, ayuda, u]) => `
+function pintarMedidas() {
+  document.getElementById("formMedidas").innerHTML = MED_DE[perfil()].map(id => { const [nombre, ayuda, u] = MED_BASE[id]; return `
   <div class="campo">
     <div><label for="m-${id}">${nombre}</label><small>${ayuda}</small></div>
     <div><input id="m-${id}" type="number" inputmode="decimal" min="0" step="0.5"
       value="${medidas[id] ?? ""}">${u}</div>
-  </div>`).join("");
+  </div>`; }).join("");
+}
+pintarMedidas();
 document.getElementById("formMedidas").onsubmit = e => e.preventDefault();
 document.getElementById("guardarMedidas").onclick = () => {
-  for (const [id] of MEDIDAS) {
+  for (const id of MED_DE[perfil()]) {
     const v = parseFloat(document.getElementById("m-" + id).value);
     if (Number.isFinite(v) && v > 0) medidas[id] = v; else delete medidas[id];
   }
@@ -648,7 +659,7 @@ elegibles("coloresFav", "placard-colores", COLORES_FAV, ([n, hex]) => {
   const b = document.createElement("button"); b.style.background = hex; b.title = n; b.setAttribute("aria-label", n); return b; });
 aplicarPerfil();
 document.querySelectorAll("#perfil button").forEach(b => b.onclick = () => {
-  localStorage.setItem("placard-perfil", b.dataset.perfil); aplicarPerfil(); pintarTipos();
+  localStorage.setItem("placard-perfil", b.dataset.perfil); aplicarPerfil(); pintarTipos(); pintarMedidas();
 });
 
 // ---------- Mis prendas ----------
