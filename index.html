@@ -127,6 +127,38 @@
   .por-texto { display: block; margin: 10px 0 0; }
   .aviso-fondo { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #fff4e0; color: #7a4a00; font-size: 13px; line-height: 1.4; }
   .aviso-fondo[hidden] { display: none; }
+  .hoja { position: fixed; inset: 0; z-index: 20; }
+  .hoja[hidden] { display: none; }
+  .hoja-velo { position: absolute; inset: 0; background: rgba(20,30,60,.35); }
+  .hoja-panel { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 22px 22px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 20px rgba(0,0,0,.15); max-height: 85vh; overflow-y: auto; }
+  .hoja-panel h3 { font-size: 17px; color: var(--texto); display: flex; justify-content: space-between; align-items: center; }
+  .hoja-panel .sub { font-size: 12px; color: #777; margin: 4px 0 12px; }
+  .hoja-panel .fila-btn { display: flex; gap: 8px; margin-top: 12px; }
+  .hoja-panel .fila-btn button { flex: 1; padding: 11px; border-radius: 20px; font-weight: 600; font-size: 14px; border: 1.5px solid #bbb; background: #fff; color: #333; }
+  .hoja-panel .fila-btn .pri { background: var(--pri); border-color: var(--pri); color: #fff; }
+  .hoja-panel .fila-btn .peligro { border-color: #e66; color: #c33; }
+  .corazon { border: 0; background: none; font-size: 26px; color: #ff4d6d; padding: 0 4px; }
+  .grilla-outfits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .mini-outfit { background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.1); padding: 10px 4px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative; border: 0; }
+  .mini-outfit img { max-width: 80%; object-fit: contain; }
+  .mini-outfit .i-cabeza { max-height: 18px; } .mini-outfit .i-torso { max-height: 44px; } .mini-outfit .i-piernas { max-height: 48px; } .mini-outfit .i-calzado { max-height: 16px; }
+  .mini-outfit .cor { position: absolute; top: 3px; right: 6px; color: #ff4d6d; font-size: 13px; }
+  .mini-outfit .tg { font-size: 10px; color: var(--pri); font-weight: 600; margin-top: 2px; text-align: center; }
+  .chips.filtros { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .chips.filtros[hidden] { display: none; }
+  .chips.filtros::-webkit-scrollbar { display: none; }
+  .chips.filtros button { white-space: nowrap; padding: 5px 10px; font-size: 13px; }
+  .outfit .cor { position: absolute; top: 4px; left: 8px; color: #ff4d6d; font-size: 14px; }
+  .barra-info { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 2px 16px 0; }
+  .pill { border: 1.5px solid color-mix(in srgb, var(--sec) 60%, #fff); background: rgba(255,255,255,.85); color: var(--texto); border-radius: 16px; padding: 5px 12px; font-size: 13px; font-weight: 600; }
+  .pill.fuerte { background: var(--sec); border-color: var(--sec); color: #fff; }
+  .pill.alerta { background: #fff4e0; border-color: #f0b44c; color: #7a4a00; }
+  .pill[hidden] { display: none; }
+  .banner { display: flex; align-items: center; gap: 8px; margin: 4px 12px; padding: 8px 10px; background: #fff4e0; color: #7a4a00; border-radius: 12px; font-size: 12.5px; }
+  .banner[hidden] { display: none; }
+  .banner button { border: 0; background: var(--pri); color: #fff; border-radius: 14px; padding: 5px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .banner .cerrar { background: none; color: #7a4a00; font-size: 18px; padding: 0 4px; }
+  .toast { position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%); background: rgba(30,40,70,.92); color: #fff; padding: 8px 14px; border-radius: 16px; font-size: 13px; z-index: 30; max-width: 86%; text-align: center; }
   #resultadoHF { width: 100%; border-radius: 8px; border: 1px solid #ddd; margin-top: 8px; }
   #lamina { width: 100%; border-radius: 8px; border: 1px solid #ddd; }
   .pasos { font-size: 14px; color: #444; padding-left: 20px; margin: 12px 0; line-height: 1.5; }
@@ -197,6 +229,7 @@
   <button data-vista="copia">Copia de seguridad</button>
 </nav>
 <main id="app" class="vista"></main>
+<div id="hoja" class="hoja" hidden><div class="hoja-velo"></div><div class="hoja-panel" id="hojaPanel"></div></div>
 <section id="misprendas" class="vista" hidden>
   <button class="guardar" id="btnAgregar">+ Agregar prenda</button>
   <div id="listaPrendas"></div>
@@ -290,6 +323,7 @@
     </div>
     <p class="nota">El género cambia los colores de la app y las prendas que podés cargar.</p>
   </div>
+  <div class="pcard"><h3>Mis outfits</h3><div class="chips filtros" id="filtroOutfits"></div><div class="grilla-outfits" id="perfilOutfits"></div></div>
   <div class="pcard"><h3>Mis estilos</h3><div class="chips" id="estilos"></div></div>
   <div class="pcard"><h3>Colores que más uso</h3><div class="puntos" id="coloresFav"></div></div>
   <div class="pcard"><h3>Mis medidas</h3>
@@ -347,7 +381,9 @@ const estado = JSON.parse(localStorage.getItem("placard-estado") || "{}");
 const guardar = () => localStorage.setItem("placard-estado", JSON.stringify(estado));
 
 const app = document.getElementById("app");
-app.innerHTML = `<div id="collage"></div>
+app.innerHTML = `<div class="banner" id="bannerCopia" hidden><span>Hace rato que no hacés una copia de seguridad de tus prendas.</span><button id="irCopia">Hacer copia</button><button class="cerrar" id="cerrarBanner" aria-label="Cerrar">&times;</button></div>
+  <div id="collage"></div>
+  <div class="barra-info"><button class="pill" id="clima">☀ Ver clima</button><button class="pill alerta" id="choque" hidden>⚠ Colores que chocan</button><button class="pill fuerte" id="sugerir">✨ Sugerime</button></div>
   <div class="acciones"><button id="guardarOutfit" class="probar">Guardar outfit</button>
   <button id="probarIA" class="probar">Probármelo con IA</button></div>`;
 
@@ -462,6 +498,7 @@ function pintarCollage() { for (const slot of SLOTS) pintarFila(slot); marcarCom
 function marcarCompleta() {
   const t = seleccion().torso;
   filas.piernas.classList.toggle("tapada", !!(t && t.tipo === "vestido"));
+  if (window.__extras) revisarColores();
 }
 pintarCollage();
 function seleccion() {
@@ -518,17 +555,17 @@ document.getElementById("guardarOutfit").onclick = e => {
   const b = e.currentTarget;
   if (!Object.values(prendas).some(Boolean)) { b.textContent = "Elegí prendas tuyas"; setTimeout(() => b.textContent = "Guardar outfit", 1600); return; }
   const clave = JSON.stringify(prendas);
-  if (!outfits.some(o => JSON.stringify(o.prendas) === clave)) {
-    outfits.unshift({ id: Date.now().toString(36), fecha: Date.now(), prendas, grupos: { ...estado } }); guardarOutfits();
-  }
-  b.textContent = "¡Guardado!"; setTimeout(() => b.textContent = "Guardar outfit", 1600);
+  const ya = outfits.find(o => JSON.stringify(o.prendas) === clave);
+  if (ya) { hojaOutfit(ya); return; }
+  hojaEstiloNuevo({ id: Date.now().toString(36), fecha: Date.now(), prendas, grupos: { ...estado }, estilos: [], fav: false });
 };
 function pintarOutfits() {
   const cont = document.getElementById("listaOutfits");
   const porId = Object.fromEntries(PROPIAS.map(p => [p.id, p]));
   cont.innerHTML = outfits.length ? "" : `<p class="vacio" style="grid-column: 1 / -1">Todavía no guardaste outfits. Armá uno en el placard y tocá "Guardar outfit".</p>`;
-  for (const o of outfits) {
+  for (const o of ordenOutfits()) {
     const t = document.createElement("div"); t.className = "outfit";
+    if (o.fav) t.insertAdjacentHTML("beforeend", `<span class="cor">♥</span>`);
     for (const z of ["cabeza", "torso", "piernas", "calzado"]) {
       const p = porId[o.prendas[z]]; if (!p) continue;
       const img = document.createElement("img"); img.src = urlDe(p); img.className = "i-" + z; img.alt = p.nombre; t.appendChild(img);
@@ -566,6 +603,7 @@ document.getElementById("exportar").onclick = async () => {
     if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
     else { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = nombre; a.click(); }
     aviso.textContent = `Copia lista (${(blob.size / 1e6).toFixed(1)} MB).`;
+    localStorage.setItem("placard-ultimaCopia", String(Date.now()));
   } catch (e) { aviso.textContent = e.name === "AbortError" ? "" : "No se pudo: " + e.message; }
 };
 document.getElementById("importar").onchange = async e => {
@@ -858,6 +896,259 @@ document.getElementById("guardarPrenda").onclick = async () => {
   await m.guardar(p);
   irA("misprendas", "Mis prendas");
 };
+
+// ================= Outfits con estilos y favoritos, sugerencias, clima, usos =================
+const hoja = document.getElementById("hoja"), hojaPanel = document.getElementById("hojaPanel");
+const cerrarHoja = () => { hoja.hidden = true; hojaPanel.innerHTML = ""; };
+hoja.querySelector(".hoja-velo").onclick = cerrarHoja;
+const abrirHoja = () => { hoja.hidden = false; };
+function aviso(texto) {
+  document.querySelectorAll(".toast").forEach(x => x.remove());
+  const t = document.createElement("div"); t.className = "toast"; t.textContent = texto;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
+}
+function ordenOutfits() { return [...outfits].sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || b.fecha - a.fecha); }
+const fechaCorta = ms => new Date(ms).toLocaleDateString("es-AR", { day: "numeric", month: "numeric" });
+function chipsEstilos(cont, elegidos) {
+  for (const e of ESTILOS) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = e;
+    b.setAttribute("aria-pressed", String(elegidos.has(e)));
+    b.onclick = () => { elegidos.has(e) ? elegidos.delete(e) : elegidos.add(e); b.setAttribute("aria-pressed", String(elegidos.has(e))); };
+    cont.appendChild(b);
+  }
+}
+// Al guardar: te pregunta el estilo (se puede saltear)
+function hojaEstiloNuevo(o) {
+  const elegidos = new Set(); let fav = false;
+  hojaPanel.innerHTML = `<h3>¿Qué estilo es este outfit?</h3><p class="sub">Elegí uno o varios. Lo podés cambiar después en Perfil.</p>
+    <div class="chips" id="hojaChips"></div>
+    <div class="chips" style="margin-top:12px"><button type="button" id="hojaFav" aria-pressed="false">♡ Favorito</button></div>
+    <div class="fila-btn"><button id="hojaSaltear">Saltear</button><button class="pri" id="hojaOk">Guardar</button></div>`;
+  chipsEstilos(document.getElementById("hojaChips"), elegidos);
+  const bf = document.getElementById("hojaFav");
+  bf.onclick = () => { fav = !fav; bf.setAttribute("aria-pressed", String(fav)); bf.textContent = (fav ? "♥" : "♡") + " Favorito"; };
+  const fin = conEstilo => {
+    o.estilos = conEstilo ? [...elegidos] : []; o.fav = conEstilo ? fav : false;
+    outfits.unshift(o); guardarOutfits(); cerrarHoja(); pintarOutfitsPerfil();
+    aviso("Outfit guardado");
+  };
+  document.getElementById("hojaSaltear").onclick = () => fin(false);
+  document.getElementById("hojaOk").onclick = () => fin(true);
+  abrirHoja();
+}
+// Tocar un outfit en Perfil: estilos, favorito, usar, compartir, borrar
+function hojaOutfit(o) {
+  const elegidos = new Set(o.estilos || []);
+  const usos = usosDe(o);
+  hojaPanel.innerHTML = `<h3><span>Outfit del ${fechaCorta(o.fecha)}</span><button class="corazon" id="hojaFav"></button></h3>
+    <p class="sub">${usos.length ? `Lo usaste ${usos.length} ${usos.length === 1 ? "vez" : "veces"}, la última el ${fechaCorta(usos[usos.length - 1])}.` : "Todavía no lo marcaste como usado."}</p>
+    <div class="chips" id="hojaChips"></div>
+    <div class="fila-btn"><button id="hojaPoner">Ponérmelo</button><button id="hojaUse">Lo usé hoy</button></div>
+    <div class="fila-btn"><button id="hojaCompartir">Compartir imagen</button><button class="peligro" id="hojaBorrar">Borrar</button></div>
+    <div class="fila-btn"><button class="pri" id="hojaOk">Listo</button></div>`;
+  chipsEstilos(document.getElementById("hojaChips"), elegidos);
+  const bf = document.getElementById("hojaFav");
+  const pintaFav = () => { bf.textContent = o.fav ? "♥" : "♡"; bf.setAttribute("aria-label", o.fav ? "Quitar de favoritos" : "Marcar como favorito"); };
+  pintaFav(); bf.onclick = () => { o.fav = !o.fav; pintaFav(); };
+  const guardarCambios = () => { o.estilos = [...elegidos]; guardarOutfits(); pintarOutfitsPerfil(); };
+  document.getElementById("hojaOk").onclick = () => { guardarCambios(); cerrarHoja(); };
+  document.getElementById("hojaPoner").onclick = () => { guardarCambios(); cerrarHoja(); ponerOutfit(o); };
+  document.getElementById("hojaUse").onclick = () => { guardarCambios(); marcarUso(Object.values(o.prendas).filter(Boolean)); cerrarHoja(); aviso("Anotado: lo usaste hoy"); };
+  document.getElementById("hojaCompartir").onclick = () => { guardarCambios(); compartirOutfit(o); };
+  const bb = document.getElementById("hojaBorrar");
+  bb.onclick = () => {
+    if (bb.dataset.seguro) { outfits.splice(outfits.indexOf(o), 1); guardarOutfits(); cerrarHoja(); pintarOutfitsPerfil(); return; }
+    bb.dataset.seguro = "1"; bb.textContent = "¿Seguro? Tocá de nuevo";
+  };
+  abrirHoja();
+}
+function ponerOutfit(o) {
+  Object.assign(estado, o.grupos || {}); guardar();
+  for (const slot of SLOTS) {
+    const items = itemsDe(slot), i = items.findIndex(p => p.id && p.id === o.prendas[slot.id]);
+    indice[claveIdx(slot)] = i >= 0 ? i : 0;
+    filas[slot.id].querySelectorAll(".switch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.grupo === grupoDe(slot))));
+  }
+  guardarIndice(); irA("app", "Placard"); pintarCollage();
+}
+// Tarjeta "Mis outfits" en Perfil, con filtros por estilo
+let filtroOutfit = "Todos";
+function pintarOutfitsPerfil() {
+  const fil = document.getElementById("filtroOutfits"), cont = document.getElementById("perfilOutfits");
+  const usados = new Set(outfits.flatMap(o => o.estilos || []));
+  const opciones = ["Todos", "♥ Favoritos", ...ESTILOS.filter(e => usados.has(e))];
+  if (!opciones.includes(filtroOutfit)) filtroOutfit = "Todos";
+  fil.innerHTML = "";
+  for (const op of opciones) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = op;
+    b.setAttribute("aria-pressed", String(op === filtroOutfit));
+    b.onclick = () => { filtroOutfit = op; pintarOutfitsPerfil(); };
+    fil.appendChild(b);
+  }
+  fil.hidden = !outfits.length;
+  const lista = ordenOutfits().filter(o => filtroOutfit === "Todos" || (filtroOutfit === "♥ Favoritos" ? o.fav : (o.estilos || []).includes(filtroOutfit)));
+  const porId = Object.fromEntries(PROPIAS.map(p => [p.id, p]));
+  cont.innerHTML = outfits.length ? "" : `<p class="nota" style="grid-column:1/-1">Todavía no guardaste outfits. Armá uno en el placard y tocá "Guardar outfit".</p>`;
+  for (const o of lista) {
+    const t = document.createElement("button"); t.type = "button"; t.className = "mini-outfit";
+    for (const z of ["cabeza", "torso", "piernas", "calzado"]) {
+      const p = porId[o.prendas[z]]; if (!p) continue;
+      const img = document.createElement("img"); img.src = urlDe(p); img.className = "i-" + z; img.alt = p.nombre; t.appendChild(img);
+    }
+    if (o.fav) t.insertAdjacentHTML("beforeend", `<span class="cor">♥</span>`);
+    const tg = document.createElement("span"); tg.className = "tg"; tg.textContent = (o.estilos || []).join(" · ") || "Sin estilo"; t.appendChild(tg);
+    t.onclick = () => hojaOutfit(o);
+    cont.appendChild(t);
+  }
+}
+const irAOriginal = irA;
+irA = function (vista, titulo) { irAOriginal(vista, titulo); if (vista === "perfilVista") recargarPropias().then(pintarOutfitsPerfil); };
+
+// ---------- "Lo usé hoy" ----------
+const usos = JSON.parse(localStorage.getItem("placard-usos") || "[]"); // [{fecha, prendas:[ids]}]
+function marcarUso(ids) {
+  const hoy = new Date().toDateString();
+  const ya = usos.find(u => new Date(u.fecha).toDateString() === hoy);
+  if (ya) ya.prendas = [...new Set([...ya.prendas, ...ids])]; else usos.push({ fecha: Date.now(), prendas: ids });
+  localStorage.setItem("placard-usos", JSON.stringify(usos.slice(-400)));
+}
+const usosDe = o => { const ids = Object.values(o.prendas).filter(Boolean); return usos.filter(u => ids.every(id => u.prendas.includes(id))).map(u => u.fecha); };
+const vecesUsada = id => usos.filter(u => u.prendas.includes(id)).length;
+const ultimoUso = id => { let m = 0; for (const u of usos) if (u.prendas.includes(id) && u.fecha > m) m = u.fecha; return m; };
+
+// ---------- Colores: nombre, armonía y choques ----------
+function hsl(hex) {
+  const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (!d) return [0, 0, l];
+  const s = d / (1 - Math.abs(2 * l - 1));
+  let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [(h * 60 + 360) % 360, s, l];
+}
+const vivo = hex => { const [, s, l] = hsl(hex); return s > 0.4 && l > 0.2 && l < 0.82; };
+function chocan(a, b) {
+  if (!vivo(a) || !vivo(b)) return false;
+  let d = Math.abs(hsl(a)[0] - hsl(b)[0]); if (d > 180) d = 360 - d;
+  return d > 45 && d < 150; // ni parecidos ni complementarios
+}
+const colorDe = p => p && !p.nada && p.color ? p.color : null;
+function revisarColores() {
+  const b = document.getElementById("choque"); if (!b) return;
+  const sel = seleccion(), cols = ["cabeza", "torso", "piernas", "calzado"].map(z => [z, colorDe(sel[z])]).filter(x => x[1]);
+  if (sel.torso && sel.torso.tipo === "vestido") for (let i = cols.length - 1; i >= 0; i--) if (cols[i][0] === "piernas") cols.splice(i, 1);
+  let par = null;
+  for (let i = 0; i < cols.length && !par; i++) for (let j = i + 1; j < cols.length; j++) if (chocan(cols[i][1], cols[j][1])) { par = [cols[i][0], cols[j][0]]; break; }
+  b.hidden = !par;
+  b.onclick = () => aviso(par ? `Los colores de ${NOMBRE_SLOT[par[0]].toLowerCase()} y ${NOMBRE_SLOT[par[1]].toLowerCase()} pueden chocar. Probá con algo neutro (negro, blanco, gris, beige o jean).` : "");
+}
+const COLORES_FAV_HEX = () => { const fav = new Set(JSON.parse(localStorage.getItem("placard-colores") || "[]")); return COLORES_FAV.filter(c => fav.has(c[0])).map(c => c[1]); };
+const distColor = (a, b) => { const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16); return Math.hypot((x >> 16) - (y >> 16), (x >> 8 & 255) - (y >> 8 & 255), (x & 255) - (y & 255)); };
+
+// ---------- Clima del día (Open-Meteo, gratis y sin cuenta) ----------
+let clima = JSON.parse(localStorage.getItem("placard-clima") || "null");
+const CODIGOS = c => c >= 95 ? "⛈" : c >= 71 && c <= 77 ? "❄" : c >= 51 ? "🌧" : c >= 3 ? "☁" : c >= 1 ? "⛅" : "☀";
+function pintarClima() {
+  const b = document.getElementById("clima"); if (!b) return;
+  b.textContent = clima ? `${CODIGOS(clima.codigo)} ${Math.round(clima.min)}° / ${Math.round(clima.max)}°` : "☀ Ver clima";
+}
+async function traerClima(preguntar) {
+  if (clima && Date.now() - clima.cuando < 3 * 3600e3) return clima;
+  let ub = JSON.parse(localStorage.getItem("placard-ubicacion") || "null");
+  if (!ub) {
+    if (!preguntar || !navigator.geolocation) return null;
+    ub = await new Promise(ok => navigator.geolocation.getCurrentPosition(
+      p => ok({ lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2) }), () => ok(null), { timeout: 10000, maximumAge: 864e5 }));
+    if (!ub) { aviso("No pude saber dónde estás. Activá la ubicación para Safari."); return null; }
+    localStorage.setItem("placard-ubicacion", JSON.stringify(ub));
+  }
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ub.lat}&longitude=${ub.lon}&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto&forecast_days=1`);
+    const d = (await r.json()).daily;
+    clima = { cuando: Date.now(), max: d.temperature_2m_max[0], min: d.temperature_2m_min[0], codigo: d.weather_code[0] };
+    localStorage.setItem("placard-clima", JSON.stringify(clima)); pintarClima();
+    return clima;
+  } catch (e) { return clima; }
+}
+document.getElementById("clima").onclick = async () => {
+  const c = await traerClima(true);
+  if (c) aviso(`Hoy: mínima ${Math.round(c.min)}°, máxima ${Math.round(c.max)}°. ${c.max >= 24 ? "Día de verano." : c.max < 17 ? "Hace frío: abrigo." : "Templado."}`);
+};
+pintarClima(); traerClima(false);
+
+// ---------- Sugerime un outfit ----------
+document.getElementById("sugerir").onclick = async () => {
+  if (!PROPIAS.length) { aviso("Cargá algunas prendas tuyas y te sugiero combinaciones."); return; }
+  const c = await traerClima(true);
+  if (c) { estado.piernas = c.max >= 24 ? "verano" : "invierno"; estado.torso = c.max < 17 ? "abrigos" : "remeras"; guardar(); }
+  for (const slot of SLOTS) filas[slot.id].querySelectorAll(".switch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.grupo === grupoDe(slot))));
+  const fav = COLORES_FAV_HEX(), hace = d => Date.now() - d * 864e5;
+  const opciones = SLOTS.map(slot => itemsDe(slot).map((p, i) => ({ p, i })));
+  let mejor = null;
+  for (let k = 0; k < 300; k++) {
+    const combo = opciones.map(o => o[Math.floor(Math.random() * o.length)]);
+    let puntos = Math.random() * 1.5;
+    const cols = combo.map(x => colorDe(x.p)).filter(Boolean);
+    for (let i = 0; i < cols.length; i++) for (let j = i + 1; j < cols.length; j++) if (chocan(cols[i], cols[j])) puntos -= 4;
+    for (const x of combo) {
+      if (!x.p.id) continue;
+      if (x.p.color && fav.some(f => distColor(f, x.p.color) < 70)) puntos += 1;
+      const u = ultimoUso(x.p.id); if (u > hace(3)) puntos -= 2; else if (!u) puntos += 0.5;
+    }
+    if (!mejor || puntos > mejor.puntos) mejor = { combo, puntos };
+  }
+  SLOTS.forEach((slot, n) => { indice[claveIdx(slot)] = mejor.combo[n].i; });
+  guardarIndice(); pintarCollage();
+  aviso(c ? `Sugerido para hoy (${Math.round(c.max)}° de máxima) con tus colores` : "Sugerido con tus colores y lo que menos usaste");
+};
+
+// ---------- Compartir un outfit como imagen ----------
+async function compartirOutfit(o) {
+  const porId = Object.fromEntries(PROPIAS.map(p => [p.id, p]));
+  const cv = document.createElement("canvas"); cv.width = 1080; cv.height = 1350;
+  const cx = cv.getContext("2d"), css = getComputedStyle(document.body);
+  const gr = cx.createLinearGradient(0, 0, 1080, 1350);
+  gr.addColorStop(0, css.getPropertyValue("--f1").trim() || "#f0ffd9"); gr.addColorStop(.55, css.getPropertyValue("--f2").trim() || "#e3f0ff"); gr.addColorStop(1, css.getPropertyValue("--f3").trim() || "#f0ffd9");
+  cx.fillStyle = gr; cx.fillRect(0, 0, 1080, 1350);
+  const zonas = [["cabeza", 150, 150], ["torso", 330, 400], ["piernas", 400, 420], ["calzado", 150, 260]];
+  const hay = zonas.filter(z => porId[o.prendas[z[0]]]);
+  const total = hay.reduce((s, z) => s + z[1], 0), escala = Math.min(1, 1000 / total);
+  let y = 140 + (1000 - total * escala) / 2;
+  for (const [z, alto, ancho] of hay) {
+    const img = new Image(); img.src = urlDe(porId[o.prendas[z]]); await img.decode().catch(() => {});
+    const h = alto * escala, w0 = img.naturalWidth || 1, h0 = img.naturalHeight || 1, k = Math.min(h / h0, ancho * 1.6 / w0);
+    cx.shadowColor = "rgba(0,0,0,.15)"; cx.shadowBlur = 12; cx.shadowOffsetY = 4;
+    cx.drawImage(img, 540 - w0 * k / 2, y + (h - h0 * k) / 2, w0 * k, h0 * k);
+    y += h;
+  }
+  cx.shadowColor = "transparent";
+  const nombre = localStorage.getItem("placard-nombre");
+  cx.fillStyle = css.getPropertyValue("--texto").trim() || "#1f2a44"; cx.textAlign = "center";
+  cx.font = "700 54px -apple-system, Helvetica, Arial, sans-serif";
+  cx.fillText(nombre ? `El outfit de ${nombre}` : "Mi outfit", 540, 92);
+  cx.font = "600 34px -apple-system, Helvetica, Arial, sans-serif";
+  cx.fillStyle = css.getPropertyValue("--pri").trim() || "#3a6dff";
+  if ((o.estilos || []).length) cx.fillText(o.estilos.join(" · "), 540, 1290);
+  const blob = await new Promise(ok => cv.toBlob(ok, "image/png"));
+  const file = new File([blob], "outfit.png", { type: "image/png" });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = "outfit.png"; a.click(); }
+  } catch (e) { if (e.name !== "AbortError") aviso("No se pudo compartir"); }
+}
+
+// ---------- Recordatorio de copia de seguridad ----------
+async function revisarCopia() {
+  await recargarPropias();
+  const ultima = +localStorage.getItem("placard-ultimaCopia") || 0, avisada = +localStorage.getItem("placard-avisoCopia") || 0;
+  const dias = d => d * 864e5, ahora = Date.now();
+  document.getElementById("bannerCopia").hidden = !(PROPIAS.length >= 3 && ahora - ultima > dias(14) && ahora - avisada > dias(3));
+}
+document.getElementById("irCopia").onclick = () => { document.getElementById("bannerCopia").hidden = true; irA("copia", "Copia de seguridad"); };
+document.getElementById("cerrarBanner").onclick = () => { localStorage.setItem("placard-avisoCopia", String(Date.now())); document.getElementById("bannerCopia").hidden = true; };
+revisarCopia();
+pintarOutfitsPerfil();
+revisarColores();
+window.__extras = true;
 </script>
 </body>
 </html>

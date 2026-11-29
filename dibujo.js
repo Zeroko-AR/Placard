@@ -7,7 +7,7 @@ const osc = (hex, k = 0.82) => {
   const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v * k));
   return "#" + c.map(v => v.toString(16).padStart(2, "0")).join("");
 };
-const svg = (vb, cuerpo) => `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${cuerpo}</svg>`;
+const svg = (vb, cuerpo) => { const [, , w, h] = vb.split(" "); return `<svg viewBox="${vb}" width="${w * 4}" height="${h * 4}" xmlns="http://www.w3.org/2000/svg">${cuerpo}</svg>`; };
 const estampaEn = (est, x, y, w, h) => est ? `<image href="${est}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>` : "";
 
 const FORMAS = {
