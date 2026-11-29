@@ -115,6 +115,12 @@
   #probar { flex: 1; overflow-y: auto; padding: 8px 16px 24px; }
   .opcion { font-size: 15px; color: #333; margin: 22px 0 8px; } .opcion:first-child { margin-top: 4px; }
   .nota { font-size: 12px; color: #777; margin-bottom: 8px; }
+  .dibujo-prev { display: flex; justify-content: center; align-items: center; height: 180px; margin: 14px 0; background: #f4f5f7; border-radius: 12px; }
+  .dibujo-prev img { max-width: 70%; max-height: 150px; }
+  .ajustes-dibujo { display: flex; gap: 16px; align-items: center; font-size: 14px; margin-bottom: 12px; }
+  .ajustes-dibujo input[type=color] { width: 44px; height: 32px; border: none; background: none; vertical-align: middle; }
+  #descPrenda { width: 100%; font-size: 16px; padding: 10px; border: 1px solid #bbb; border-radius: 8px; }
+  .por-texto { display: block; margin: 10px 0 0; }
   #resultadoHF { width: 100%; border-radius: 8px; border: 1px solid #ddd; margin-top: 8px; }
   #lamina { width: 100%; border-radius: 8px; border: 1px solid #ddd; }
   .pasos { font-size: 14px; color: #444; padding-left: 20px; margin: 12px 0; line-height: 1.5; }
@@ -180,6 +186,7 @@
     <h2>1. Foto de frente</h2>
     <p>Prenda estirada sobre un fondo liso, con buena luz.</p>
     <label class="guardar elegir">Elegir foto<input type="file" accept="image/*" hidden></label>
+    <button class="sec por-texto" id="porTexto">Sin foto: describirla con palabras</button>
     <div class="vista-previa" hidden><canvas></canvas>
       <label class="tol">Borrado de fondo <input type="range" min="0" max="100" value="30"></label></div>
     <div class="botones"><button class="sec cancelar">Cancelar</button><button class="pri siguiente" disabled>Siguiente</button></div>
@@ -192,6 +199,14 @@
       <label class="tol">Borrado de fondo <input type="range" min="0" max="100" value="30"></label></div>
     <div class="botones"><button class="sec atras">Atrás</button><button class="sec saltear">Saltear</button><button class="pri siguiente" disabled>Siguiente</button></div>
   </div>
+  <div class="paso" data-paso="texto" hidden>
+    <h2>Describí la prenda</h2>
+    <p>Por ejemplo "remera azul marino" o "jean celeste".</p>
+    <input id="descPrenda" type="text" maxlength="60" autocomplete="off">
+    <div class="dibujo-prev" id="descPrev"></div>
+    <p class="nota" id="descInfo">Escribí qué prenda es y de qué color.</p>
+    <div class="botones"><button class="sec" id="textoAtras">Atrás</button><button class="pri" id="textoSig" disabled>Siguiente</button></div>
+  </div>
   <div class="paso" data-paso="tipo" hidden>
     <h2>3. ¿Qué prenda es?</h2>
     <div id="tipos"></div>
@@ -201,6 +216,9 @@
     <h2>4. Nombre</h2>
     <p>Para reconocerla en la lista, por ejemplo "Remera blanca lisa".</p>
     <input id="nombrePrenda" type="text" maxlength="40">
+    <div class="dibujo-prev" id="nombrePrev"></div>
+    <div class="ajustes-dibujo"><label>Color <input type="color" id="colorPrenda"></label>
+      <label id="lblEstampa"><input type="checkbox" id="usarEstampa" checked> Estampa</label></div>
     <div class="botones"><button class="sec atras">Atrás</button><button class="pri" id="guardarPrenda">Guardar</button></div>
   </div>
 </section>
@@ -305,7 +323,14 @@ const indice = JSON.parse(localStorage.getItem("placard-indice") || "{}");
 const grupoDe = slot => slot.grupos ? (estado[slot.id] ||= slot.grupos[0][0]) : null;
 let PROPIAS = [];
 const URLS = new Map();
-const urlDe = p => { if (!URLS.has(p.id)) URLS.set(p.id, URL.createObjectURL(p.frente)); return URLS.get(p.id); };
+// Las prendas propias se muestran como dibujo limpio (color + estampa); la foto queda guardada para la IA.
+let DIB = null;
+const svgUrl = txt => URL.createObjectURL(new Blob([txt], { type: "image/svg+xml" }));
+const dibujoDe = p => DIB.dibujar(p.tipo, p.color, p.usaEstampa === false ? null : p.estampa);
+const urlDe = p => {
+  if (!URLS.has(p.id)) URLS.set(p.id, p.color && DIB ? svgUrl(dibujoDe(p)) : URL.createObjectURL(p.frente));
+  return URLS.get(p.id);
+};
 const itemsDe = slot => {
   const f = p => p.slot === slot.id && (!grupoDe(slot) || p.grupo === grupoDe(slot));
   const propias = PROPIAS.filter(f);
@@ -387,7 +412,7 @@ function pintarFila(slot) {
   const lista = clones ? [items[items.length - 1], ...items, items[0]] : items;
   for (const it of lista) {
     const d = document.createElement("div"); d.className = "item";
-    if (it.frente) { d.innerHTML = `<img src="${urlDe(it)}" alt="">`; d.firstChild.alt = it.nombre; }
+    if (it.frente || it.color) { d.innerHTML = `<img src="${urlDe(it)}" alt="">`; d.firstChild.alt = it.nombre; }
     else if (ILUS && ILUS[it.base]) { d.innerHTML = `<div class="ilus">${ILUS[it.base]}</div>`; }
     else { d.innerHTML = `<div class="nada"></div>`; d.firstChild.textContent = it.nada ? "Sin nada" : it.nombre; }
     track.appendChild(d);
@@ -518,7 +543,7 @@ document.getElementById("importar").onchange = async e => {
 };
 document.getElementById("irAMiFoto").onclick = () => irA("medidas", "Medidas");
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-const frescos = Promise.all(["prendas.js", "ia.js", "ilustraciones.js"].map(f => fetch(f, { cache: "no-cache" }).catch(() => null)));
+const frescos = Promise.all(["prendas.js", "ia.js", "ilustraciones.js", "dibujo.js"].map(f => fetch(f, { cache: "no-cache" }).catch(() => null)));
 
 // ---------- Menú ----------
 const abrir = () => document.body.classList.add("menu-abierto");
@@ -593,7 +618,20 @@ document.getElementById("miFotoInput").onchange = async e => {
   const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.9));
   await m.guardarAjuste("miFoto", blob); pintarMiFoto();
 };
-async function recargarPropias() { PROPIAS = await (await modP).listar(); pintarCollage(); }
+const modD = frescos.then(() => import("./dibujo.js"));
+async function recargarPropias() {
+  const m = await modP; DIB = await modD;
+  PROPIAS = await m.listar();
+  // Prendas cargadas antes de los dibujos: les saco color y estampa de la foto una sola vez.
+  for (const p of PROPIAS) if (!p.color && p.frente) {
+    const c = await m.cargarImagen(p.frente, 800);
+    Object.assign(p, DIB.analizarFoto(c));
+    await m.guardar(p);
+  }
+  for (const u of URLS.values()) URL.revokeObjectURL(u);
+  URLS.clear();
+  pintarCollage();
+}
 recargarPropias();
 const NOMBRE_SLOT = { cabeza: "Cabeza", torso: "Torso", piernas: "Piernas", calzado: "Calzado" };
 const NOMBRE_GRUPO = { remeras: "remeras", abrigos: "abrigos", verano: "verano", invierno: "invierno" };
@@ -632,6 +670,7 @@ async function pintarLista() {
 const nueva = {};
 function mostrarPaso(nombre) {
   document.querySelectorAll("#agregar .paso").forEach(p => p.hidden = p.dataset.paso !== nombre);
+  if (nombre === "nombre") { colorIn.value = nueva.color || "#cccccc"; estIn.checked = true; pintarPrevNombre(); }
   document.getElementById("agregar").scrollTop = 0;
 }
 document.getElementById("btnAgregar").onclick = () => {
@@ -650,6 +689,7 @@ for (const lado of ["frente", "espalda"]) {
     const res = (await modP).borrarFondo(original, +tol.value);
     lienzo.width = res.width; lienzo.height = res.height; lienzo.getContext("2d").drawImage(res, 0, 0);
     nueva[lado] = res;
+    if (lado === "frente") Object.assign(nueva, (await modD).analizarFoto(res));
   };
   input.onchange = async () => {
     if (!input.files[0]) return;
@@ -663,7 +703,44 @@ document.querySelectorAll("#agregar .cancelar").forEach(b => b.onclick = () => i
 const ORDEN = ["frente", "espalda", "tipo", "nombre"];
 const pasoActual = el => el.closest(".paso").dataset.paso;
 document.querySelectorAll("#agregar .siguiente").forEach(b => b.onclick = () => mostrarPaso(ORDEN[ORDEN.indexOf(pasoActual(b)) + 1]));
-document.querySelectorAll("#agregar .atras").forEach(b => b.onclick = () => mostrarPaso(ORDEN[ORDEN.indexOf(pasoActual(b)) - 1]));
+document.querySelectorAll("#agregar .atras").forEach(b => b.onclick = () => {
+  const ant = ORDEN[ORDEN.indexOf(pasoActual(b)) - 1];
+  mostrarPaso(nueva.desc && ant === "espalda" ? "texto" : ant);
+});
+// Carga por descripción, sin foto
+const capital = t => t.charAt(0).toUpperCase() + t.slice(1);
+const descInput = document.getElementById("descPrenda");
+document.getElementById("porTexto").onclick = () => { descInput.value = ""; leerTexto(); mostrarPaso("texto"); descInput.focus(); };
+document.getElementById("textoAtras").onclick = () => { delete nueva.desc; mostrarPaso("frente"); };
+async function leerTexto() {
+  const { TIPOS, tipoInfo } = await modP, D = await modD;
+  const txt = descInput.value.trim(), r = D.leerDescripcion(txt, TIPOS);
+  const prev = document.getElementById("descPrev"), info = document.getElementById("descInfo");
+  nueva.textoTipo = r.tipo; nueva.color = r.color || "#cccccc";
+  delete nueva.frente; delete nueva.espalda; delete nueva.estampa;
+  prev.innerHTML = txt ? `<img alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(D.dibujar(r.tipo || "remera", nueva.color))}">` : "";
+  info.textContent = !txt ? "Escribí qué prenda es y de qué color."
+    : (r.tipo ? tipoInfo(r.tipo)[1] : "No reconocí la prenda, la elegís en el paso siguiente") + " · " + (r.color ? "color reconocido" : "no reconocí el color, lo podés ajustar después");
+  document.getElementById("textoSig").disabled = !txt;
+}
+descInput.oninput = leerTexto;
+document.getElementById("textoSig").onclick = async () => {
+  nueva.desc = descInput.value.trim();
+  if (nueva.textoTipo) {
+    const t = (await modP).tipoInfo(nueva.textoTipo);
+    Object.assign(nueva, { tipo: t[0], slot: t[2], grupo: t[3] });
+    document.getElementById("nombrePrenda").value = capital(nueva.desc);
+    mostrarPaso("nombre");
+  } else mostrarPaso("tipo");
+};
+// Vista previa del dibujo antes de guardar
+const colorIn = document.getElementById("colorPrenda"), estIn = document.getElementById("usarEstampa");
+async function pintarPrevNombre() {
+  const D = await modD;
+  document.getElementById("lblEstampa").hidden = !nueva.estampa;
+  document.getElementById("nombrePrev").innerHTML = `<img alt="" src="${svgUrl(D.dibujar(nueva.tipo, colorIn.value, estIn.checked ? nueva.estampa : null))}">`;
+}
+colorIn.oninput = pintarPrevNombre; estIn.onchange = pintarPrevNombre;
 document.querySelector("#agregar .saltear").onclick = () => { delete nueva.espalda; mostrarPaso("tipo"); };
 async function pintarTipos() {
   const { TIPOS } = await modP;
@@ -679,7 +756,7 @@ async function pintarTipos() {
       const b = document.createElement("button"); b.textContent = nombre;
       b.onclick = () => {
         Object.assign(nueva, { tipo, slot: sl, grupo: gr });
-        document.getElementById("nombrePrenda").value = nombre;
+        document.getElementById("nombrePrenda").value = nueva.desc ? capital(nueva.desc) : nombre;
         mostrarPaso("nombre");
       };
       op.appendChild(b);
@@ -694,7 +771,8 @@ document.getElementById("guardarPrenda").onclick = async () => {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), creada: Date.now(),
     tipo: nueva.tipo, slot: nueva.slot, grupo: nueva.grupo,
     nombre: document.getElementById("nombrePrenda").value.trim() || m.tipoInfo(nueva.tipo)[1],
-    frente: await m.aBlob(nueva.frente), espalda: nueva.espalda ? await m.aBlob(nueva.espalda) : null,
+    frente: nueva.frente ? await m.aBlob(nueva.frente) : null, espalda: nueva.espalda ? await m.aBlob(nueva.espalda) : null,
+    color: colorIn.value, estampa: nueva.estampa || null, usaEstampa: estIn.checked, desc: nueva.desc || null,
   };
   await m.guardar(p);
   irA("misprendas", "Mis prendas");
