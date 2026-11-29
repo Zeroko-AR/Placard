@@ -213,7 +213,7 @@
     <h2 class="opcion">Opción 1 · App de Gemini (gratis, límite diario)</h2>
     <img id="lamina" alt="Tu foto y las prendas del outfit">
     <ol class="pasos">
-      <li>Tocá <b>Compartir a Gemini</b> y elegí la app de Gemini.</li>
+      <li>Tocá <b>Compartir a Gemini</b> y elegí Gemini (o ChatGPT, Copilot, Meta AI: cada una tiene su propio límite gratis).</li>
       <li>En Gemini, <b>pegá el texto</b> (ya queda copiado) y enviá.</li>
       <li>Guardá la foto que te genere.</li>
     </ol>
@@ -222,7 +222,7 @@
       <button class="sec" id="copiarIA">Copiar texto</button></details>
     <p class="aviso" id="avisoIA"></p>
     <h2 class="opcion">Opción 2 · Automático con Hugging Face (gratis, puede tener cola)</h2>
-    <p class="nota">Usa un modelo abierto de prueba virtual. Solo funciona con la prenda del torso (remeras, buzos, camperas). Tu foto y la prenda se mandan a ese servicio.</p>
+    <p class="nota">Prueba en cadena con 3 modelos abiertos gratis: si uno está caído o sin cupo, pasa solo al siguiente. Solo funciona con la prenda del torso (remeras, buzos, camperas). Tu foto y la prenda se mandan a esos servicios.</p>
     <button class="guardar" id="probarHF">Generar automático</button>
     <p class="aviso" id="estadoHF"></p>
     <img id="resultadoHF" alt="Resultado" hidden>
@@ -442,10 +442,10 @@ document.getElementById("probarHF").onclick = async () => {
   const btn = document.getElementById("probarHF"); btn.disabled = true; out.hidden = true;
   try {
     const yo = await (await modP).leerAjuste("miFoto");
-    const url = await (await modIA).probarHF(yo, torso, t => est.textContent = t);
-    out.src = url; out.hidden = false; est.textContent = "¡Listo! Mantené apretada la imagen para guardarla.";
+    const r = await (await modIA).probarHF(yo, torso, t => est.textContent = t);
+    out.src = r.url; out.hidden = false; est.textContent = `¡Listo con ${r.servicio}! Mantené apretada la imagen para guardarla.`;
   } catch (e) {
-    est.textContent = "No se pudo: " + (e.message || e) + ". Puede estar caído o sin cupo gratis; probá más tarde.";
+    est.textContent = "No se pudo: " + (e.message || e) + ". Probá más tarde o usá la opción 1 (Compartir).";
   } finally { btn.disabled = false; }
 };
 // ---------- Outfits favoritos ----------

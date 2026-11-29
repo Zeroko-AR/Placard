@@ -55,22 +55,39 @@ async function sobreBlanco(blob) {
   const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0);
   return new Promise(ok => c.toBlob(ok, "image/jpeg", 0.92));
 }
-export async function probarHF(fotoYo, prenda, alEstado = () => {}) {
-  alEstado("Conectando…");
+// Modelos gratis, en orden. Si uno falla (caído, sin cupo, error), pasa al siguiente.
+const SERVICIOS = [
+  { nombre: "IDM-VTON", espacio: "yisol/IDM-VTON", ruta: "/tryon",
+    datos: (yo, prenda, nombre, hf) => ({ dict: { background: hf(yo), layers: [], composite: null }, garm_img: hf(prenda),
+      garment_des: nombre, is_checked: true, is_checked_crop: true, denoise_steps: 30, seed: 42 }) },
+  { nombre: "IDM-VTON (copia)", espacio: "Nymbo/Virtual-Try-On", ruta: "/tryon",
+    datos: (yo, prenda, nombre, hf) => ({ dict: { background: hf(yo), layers: [], composite: null }, garm_img: hf(prenda),
+      garment_des: nombre, is_checked: true, is_checked_crop: true, denoise_steps: 30, seed: 42 }) },
+  { nombre: "Clothes Changer", espacio: "frogleo/AI-Clothes-Changer", ruta: "/infer",
+    datos: (yo, prenda, nombre, hf) => ({ person: hf(yo), garment: hf(prenda), denoise_steps: 30, seed: 42 }) },
+];
+const urlDeResultado = d => { const x = Array.isArray(d) ? d[0] : d; return typeof x === "string" ? x : x && (x.url || (x.image && x.image.url)); };
+
+async function unServicio(sv, yo, prenda, nombre, alEstado) {
   const { Client, handle_file } = await import(GRADIO);
-  const app = await Client.connect("yisol/IDM-VTON");
-  alEstado("Generando (puede tardar uno o dos minutos si hay cola)…");
-  const job = app.submit("/tryon", {
-    dict: { background: handle_file(fotoYo), layers: [], composite: null },
-    garm_img: handle_file(await sobreBlanco(prenda.frente)),
-    garment_des: prenda.nombre, is_checked: true, is_checked_crop: true, denoise_steps: 30, seed: 42,
-  });
+  alEstado(`Probando con ${sv.nombre}…`);
+  const app = await Client.connect(sv.espacio);
+  const job = app.submit(sv.ruta, sv.datos(yo, prenda, nombre, handle_file));
   for await (const ev of job) {
     if (ev.type === "status") {
-      if (ev.stage === "error") throw new Error(ev.message || "el servicio devolvió un error");
-      if (ev.queue && ev.position != null) alEstado(`En cola: puesto ${ev.position + 1}…`);
+      if (ev.stage === "error") throw new Error(ev.message || "error del servicio");
+      if (ev.queue && ev.position != null) alEstado(`${sv.nombre}: en cola, puesto ${ev.position + 1}…`);
     }
-    if (ev.type === "data") return ev.data[0].url;
+    if (ev.type === "data") { const u = urlDeResultado(ev.data); if (u) return u; throw new Error("respuesta sin imagen"); }
   }
   throw new Error("no llegó ninguna imagen");
+}
+
+export async function probarHF(fotoYo, prenda, alEstado = () => {}) {
+  const ropa = await sobreBlanco(prenda.frente), fallas = [];
+  for (const sv of SERVICIOS) {
+    try { const url = await unServicio(sv, fotoYo, ropa, prenda.nombre, alEstado); return { url, servicio: sv.nombre }; }
+    catch (e) { fallas.push(`${sv.nombre}: ${e.message || e}`); }
+  }
+  throw new Error("todos los servicios gratis fallaron (" + fallas.join(" · ") + ")");
 }
