@@ -247,7 +247,10 @@ function seleccion() {
 function vestirTodo() { visor.then(v => v && v.vestir(seleccion())); }
 
 // Cuerpo 3D
-const visor = import("./visor.js").then(m => m.iniciar({
+// Revalida los módulos para que el celu no se quede con una versión vieja guardada.
+const frescos = Promise.all(["visor.js", "ropa.js", "prendas.js", "cuerpo/cuerpo.js", "cuerpo/cuerpo.json", "cuerpo/cuerpo.bin"]
+  .map(f => fetch(f, { cache: "no-cache" }).catch(() => null)));
+const visor = frescos.then(() => import("./visor.js")).then(m => m.iniciar({
   lienzo: document.getElementById("lienzo"), piso: document.getElementById("piso"),
   zonas: zonasEl, medidas: () => JSON.parse(localStorage.getItem("placard-medidas") || "{}"),
 })).then(v => { document.getElementById("cargando").remove(); return v; })
@@ -298,7 +301,7 @@ document.getElementById("guardarMedidas").onclick = () => {
   setTimeout(() => aviso.textContent = "", 2000);
 };
 // ---------- Mis prendas ----------
-const modP = import("./prendas.js");
+const modP = frescos.then(() => import("./prendas.js"));
 async function recargarPropias() { PROPIAS = await (await modP).listar(); vestirTodo(); }
 recargarPropias();
 const NOMBRE_SLOT = { cabeza: "Cabeza", torso: "Torso", piernas: "Piernas", calzado: "Calzado" };
