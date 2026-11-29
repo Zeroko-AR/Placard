@@ -336,16 +336,30 @@ for (const slot of SLOTS) {
   const ir = (i, suave = true) => {   // i = índice real
     const n = real(); if (!n) return;
     const p = con() ? i + 1 : ((i % n) + n) % n;
-    if (suave) return track.scrollTo({ left: p * track.clientWidth, behavior: "smooth" });
+    if (suave) return animar(p * track.clientWidth);
     // salto instantáneo: apagar el "imán" del carrusel un momento para que no lo devuelva
     track.style.scrollSnapType = "none";
     track.scrollLeft = p * track.clientWidth;
     void track.offsetWidth;
     requestAnimationFrame(() => track.style.scrollSnapType = "");
   };
+  // Animación propia (más confiable que el scroll suave del navegador con el "imán" activado)
+  let anim = 0;
+  const animar = destino => {
+    cancelAnimationFrame(anim);
+    const desde = track.scrollLeft, t0 = performance.now(), dur = 280;
+    track.style.scrollSnapType = "none";
+    const paso = ahora => {
+      const k = Math.min(1, (ahora - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      track.scrollLeft = desde + (destino - desde) * e;
+      if (k < 1) anim = requestAnimationFrame(paso);
+      else { track.style.scrollSnapType = ""; track.dispatchEvent(new Event("scroll")); }
+    };
+    anim = requestAnimationFrame(paso);
+  };
   const actual = () => { const n = real(); return con() ? (((pos() - 1) % n) + n) % n : pos(); };
-  f.querySelector(".ant").onclick = () => con() ? track.scrollTo({ left: (pos() - 1) * track.clientWidth, behavior: "smooth" }) : ir(actual() - 1);
-  f.querySelector(".sig").onclick = () => con() ? track.scrollTo({ left: (pos() + 1) * track.clientWidth, behavior: "smooth" }) : ir(actual() + 1);
+  f.querySelector(".ant").onclick = () => con() ? animar((pos() - 1) * track.clientWidth) : ir(actual() - 1);
+  f.querySelector(".sig").onclick = () => con() ? animar((pos() + 1) * track.clientWidth) : ir(actual() + 1);
   let t;
   track.addEventListener("scroll", () => {
     clearTimeout(t);
