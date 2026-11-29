@@ -1,30 +1,45 @@
 // Prendas propias: se guardan en el celu (IndexedDB), nunca se suben a internet.
 
 export const TIPOS = [
-  // [tipo, nombre, slot, grupo]
-  ["gorra", "Gorra", "cabeza", null],
-  ["gorro", "Gorro", "cabeza", null],
-  ["sombrero", "Sombrero", "cabeza", null],
-  ["remera", "Remera", "torso", "remeras"],
-  ["musculosa", "Musculosa", "torso", "remeras"],
-  ["camisa", "Camisa", "torso", "remeras"],
-  ["chomba", "Chomba", "torso", "remeras"],
-  ["buzo", "Buzo", "torso", "abrigos"],
-  ["sweater", "Sweater", "torso", "abrigos"],
-  ["campera", "Campera", "torso", "abrigos"],
-  ["camperon", "Camperón", "torso", "abrigos"],
-  ["short", "Short", "piernas", "verano"],
-  ["bermuda", "Bermuda", "piernas", "verano"],
-  ["malla", "Malla", "piernas", "verano"],
-  ["jean", "Jean", "piernas", "invierno"],
-  ["pantalon", "Pantalón", "piernas", "invierno"],
-  ["jogging", "Jogging", "piernas", "invierno"],
-  ["zapatillas", "Zapatillas", "calzado", null],
-  ["ojotas", "Ojotas", "calzado", null],
-  ["sandalias", "Sandalias", "calzado", null],
-  ["borcegos", "Borcegos", "calzado", null],
-  ["zapatos", "Zapatos", "calzado", null],
+  // [tipo, nombre, slot, grupo, perfil]  perfil: "h" hombre, "m" mujer, "a" ambos
+  ["gorra", "Gorra", "cabeza", null, "a"],
+  ["gorro", "Gorro", "cabeza", null, "a"],
+  ["sombrero", "Sombrero", "cabeza", null, "a"],
+  ["vincha", "Vincha", "cabeza", null, "m"],
+  ["remera", "Remera", "torso", "remeras", "a"],
+  ["musculosa", "Musculosa", "torso", "remeras", "a"],
+  ["top", "Top", "torso", "remeras", "m"],
+  ["blusa", "Blusa", "torso", "remeras", "m"],
+  ["camisa", "Camisa", "torso", "remeras", "a"],
+  ["chomba", "Chomba", "torso", "remeras", "h"],
+  ["body", "Body", "torso", "remeras", "m"],
+  ["vestido", "Vestido", "torso", "remeras", "m"],
+  ["buzo", "Buzo", "torso", "abrigos", "a"],
+  ["sweater", "Sweater", "torso", "abrigos", "a"],
+  ["cardigan", "Cárdigan", "torso", "abrigos", "m"],
+  ["campera", "Campera", "torso", "abrigos", "a"],
+  ["camperon", "Camperón", "torso", "abrigos", "a"],
+  ["tapado", "Tapado", "torso", "abrigos", "m"],
+  ["short", "Short", "piernas", "verano", "a"],
+  ["bermuda", "Bermuda", "piernas", "verano", "h"],
+  ["pollera", "Pollera", "piernas", "verano", "m"],
+  ["malla", "Malla", "piernas", "verano", "h"],
+  ["bikini", "Bikini", "piernas", "verano", "m"],
+  ["jean", "Jean", "piernas", "invierno", "a"],
+  ["pantalon", "Pantalón", "piernas", "invierno", "a"],
+  ["jogging", "Jogging", "piernas", "invierno", "a"],
+  ["calzas", "Calzas", "piernas", "invierno", "m"],
+  ["zapatillas", "Zapatillas", "calzado", null, "a"],
+  ["ojotas", "Ojotas", "calzado", null, "a"],
+  ["sandalias", "Sandalias", "calzado", null, "a"],
+  ["borcegos", "Borcegos", "calzado", null, "a"],
+  ["botas", "Botas", "calzado", null, "m"],
+  ["zapatos", "Zapatos", "calzado", null, "a"],
+  ["chatitas", "Chatitas", "calzado", null, "m"],
+  ["tacos", "Tacos", "calzado", null, "m"],
 ];
+// Prendas que cubren torso y piernas a la vez
+export const COMPLETAS = ["vestido"];
 export const tipoInfo = t => TIPOS.find(x => x[0] === t);
 
 // ---------- Base de datos ----------
@@ -122,7 +137,7 @@ export const aBlob = canvas => new Promise(ok => canvas.toBlob(ok, "image/png"))
 // ---------- Copia de seguridad ----------
 const aBase64 = blob => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
 const deBase64 = async url => (await fetch(url)).blob();
-const CLAVES_LS = ["placard-medidas", "placard-estado", "placard-indice", "placard-outfits"];
+const CLAVES_LS = ["placard-medidas", "placard-estado", "placard-indice", "placard-outfits", "placard-perfil"];
 
 export async function exportar() {
   const prendas = [];

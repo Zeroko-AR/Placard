@@ -125,9 +125,36 @@
   .mifoto img { width: 64px; height: 96px; object-fit: cover; border-radius: 6px; }
   .mifoto small { display: block; font-size: 11px; color: #888; margin: 2px 0 8px; }
   .elegir-chico { display: inline-block; }
+  /* ---------- Tema colorido y juvenil (según perfil) ---------- */
+  body { --pri: #3a6dff; --sec: #7ccf1f; --texto: #1c2a4a; --f1: #f0ffd9; --f2: #e0ecff; --f3: #f7ffe9; }
+  body[data-perfil="mujer"] { --pri: #ff5fa2; --sec: #7b5cff; --texto: #2b2b52; --f1: #ffe3f1; --f2: #e3f0ff; --f3: #e9ffe3; }
+  html { background: var(--f2, #fff); }
+  body { background: linear-gradient(160deg, var(--f1), var(--f2) 50%, var(--f3)) fixed; color: var(--texto); }
+  .top h1, .pestanas button[aria-selected="true"] { color: var(--texto); font-weight: 700; }
+  .top h1 { font-size: 18px; }
+  .menu-btn { background: var(--pri); color: #fff; border: 0; border-radius: 12px; }
+  .flecha { color: var(--sec); opacity: .75; } .flecha:active { color: var(--sec); opacity: 1; }
+  .switch { border: 0; border-radius: 14px; background: #fff; }
+  .switch button { background: #fff; color: var(--sec); }
+  .switch button[aria-pressed="true"] { background: var(--sec); color: #fff; }
+  #guardarOutfit { background: #fff; color: var(--sec); border: 2px solid var(--sec); border-radius: 22px; font-weight: 600; }
+  #probarIA { background: var(--pri); color: #fff; border: 0; border-radius: 22px; font-weight: 600; }
+  .guardar, .botones .pri { background: var(--pri); border-color: var(--pri); border-radius: 22px; }
+  .botones button { border-radius: 22px; }
+  .panel button[aria-current="page"] { background: color-mix(in srgb, var(--sec) 15%, #fff); color: var(--texto); }
+  .ph { background: rgba(255,255,255,.7); }
+  .tarjeta, .outfit, .campo, .mifoto { border-color: transparent; border-radius: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  #tipos button { border-color: var(--sec); color: var(--texto); }
+  .ilus { height: 100%; width: 100%; display: flex; align-items: center; justify-content: center; }
+  .ilus svg { max-height: 100%; max-width: 70%; height: 100%; filter: drop-shadow(0 2px 4px rgba(0,0,0,.12)); }
+  .fila[data-slot="calzado"] .ilus svg { max-width: 42%; } .fila[data-slot="cabeza"] .ilus svg { max-width: 32%; }
+  .fila.tapada { opacity: .2; pointer-events: none; }
+  .perfil { display: flex; gap: 8px; margin-bottom: 14px; }
+  .perfil button { flex: 1; padding: 10px; border-radius: 22px; border: 2px solid var(--sec); background: #fff; color: var(--sec); font-size: 15px; font-weight: 600; }
+  .perfil button[aria-pressed="true"] { background: var(--sec); color: #fff; }
 </style>
 </head>
-<body>
+<body data-perfil="hombre">
 <div class="top">
   <button class="menu-btn" id="abrirMenu" aria-label="Abrir menú">&#9776;</button>
   <h1 id="tituloVista">Placard</h1>
@@ -215,6 +242,10 @@
   <p class="aviso" id="avisoCopia"></p>
 </section>
 <section id="medidas" class="vista" hidden>
+  <p><b>Perfil</b>: cambia los colores de la app y las prendas que podés cargar.</p>
+  <div class="perfil" id="perfil">
+    <button data-perfil="hombre">Hombre</button><button data-perfil="mujer">Mujer</button>
+  </div>
   <div class="mifoto">
     <img id="miFotoPrev" alt="" hidden>
     <div><b>Tu foto de cuerpo entero</b><small>De frente, parado derecho, con buena luz. Se usa solo para la prueba con IA.</small>
@@ -227,6 +258,13 @@
 </section>
 
 <script>
+// Perfil (hombre / mujer): colores y tipos de prenda
+const perfil = () => localStorage.getItem("placard-perfil") || "hombre";
+function aplicarPerfil() {
+  document.body.dataset.perfil = perfil();
+  document.querySelectorAll("#perfil button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.perfil === perfil())));
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", perfil() === "mujer" ? "#ffe3f1" : "#f0ffd9");
+}
 // Prendas de prueba. En la etapa 2 se reemplazan por tus fotos.
 const PRENDAS = [
   { slot: "cabeza", grupo: null, nombre: "Sin nada" },
@@ -271,7 +309,7 @@ const urlDe = p => { if (!URLS.has(p.id)) URLS.set(p.id, URL.createObjectURL(p.f
 const itemsDe = slot => {
   const f = p => p.slot === slot.id && (!grupoDe(slot) || p.grupo === grupoDe(slot));
   const propias = PROPIAS.filter(f);
-  if (!propias.length) return PRENDAS.filter(f).map(p => ({ ...p, nombre: p.nombre + " (prueba)" }));
+  if (!propias.length) return PRENDAS.filter(f).map(p => ({ ...p, base: p.nombre, nada: p.nombre === "Sin nada", nombre: p.nombre + " (ejemplo)" }));
   return slot.id === "cabeza" ? [{ nombre: "Sin nada", nada: true }, ...propias] : propias;
 };
 const claveIdx = slot => slot.id + ":" + (grupoDe(slot) || "");
@@ -300,7 +338,7 @@ for (const slot of SLOTS) {
   track.addEventListener("scroll", () => {
     clearTimeout(t);
     if (!track.clientWidth) return;
-    t = setTimeout(() => { if (!track.clientWidth) return; indice[claveIdx(slot)] = Math.round(track.scrollLeft / track.clientWidth); guardarIndice(); }, 120);
+    t = setTimeout(() => { if (!track.clientWidth) return; indice[claveIdx(slot)] = Math.round(track.scrollLeft / track.clientWidth); guardarIndice(); marcarCompleta(); }, 120);
   }, { passive: true });
   f.querySelectorAll(".switch button").forEach(btn => btn.onclick = () => {
     estado[slot.id] = btn.dataset.grupo; guardar();
@@ -315,12 +353,20 @@ function pintarFila(slot) {
   for (const it of items) {
     const d = document.createElement("div"); d.className = "item";
     if (it.frente) { d.innerHTML = `<img src="${urlDe(it)}" alt="">`; d.firstChild.alt = it.nombre; }
-    else { d.innerHTML = `<div class="${it.nada ? "nada" : "ph"}"></div>`; d.firstChild.textContent = it.nombre; }
+    else if (ILUS && ILUS[it.base]) { d.innerHTML = `<div class="ilus">${ILUS[it.base]}</div>`; }
+    else { d.innerHTML = `<div class="nada"></div>`; d.firstChild.textContent = it.nada ? "Sin nada" : it.nombre; }
     track.appendChild(d);
   }
   f._ir((indice[claveIdx(slot)] || 0) % items.length, false);
 }
-function pintarCollage() { for (const slot of SLOTS) pintarFila(slot); }
+let ILUS = null;
+import("./ilustraciones.js").then(m => { ILUS = m.ILUSTRACIONES; pintarCollage(); });
+function pintarCollage() { for (const slot of SLOTS) pintarFila(slot); marcarCompleta(); }
+// Si en el torso hay un vestido, la fila de piernas queda atenuada
+function marcarCompleta() {
+  const t = seleccion().torso;
+  filas.piernas.classList.toggle("tapada", !!(t && t.tipo === "vestido"));
+}
 pintarCollage();
 function seleccion() {
   const sel = {};
@@ -437,7 +483,7 @@ document.getElementById("importar").onchange = async e => {
 };
 document.getElementById("irAMiFoto").onclick = () => irA("medidas", "Medidas");
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-const frescos = Promise.all(["prendas.js", "ia.js"].map(f => fetch(f, { cache: "no-cache" }).catch(() => null)));
+const frescos = Promise.all(["prendas.js", "ia.js", "ilustraciones.js"].map(f => fetch(f, { cache: "no-cache" }).catch(() => null)));
 
 // ---------- Menú ----------
 const abrir = () => document.body.classList.add("menu-abierto");
@@ -492,6 +538,11 @@ document.getElementById("guardarMedidas").onclick = () => {
   aviso.textContent = "Medidas guardadas";
   setTimeout(() => aviso.textContent = "", 2000);
 };
+aplicarPerfil();
+document.querySelectorAll("#perfil button").forEach(b => b.onclick = () => {
+  localStorage.setItem("placard-perfil", b.dataset.perfil); aplicarPerfil(); pintarTipos();
+});
+
 // ---------- Mis prendas ----------
 const modP = frescos.then(() => import("./prendas.js"));
 const modIA = frescos.then(() => import("./ia.js"));
@@ -579,15 +630,17 @@ const pasoActual = el => el.closest(".paso").dataset.paso;
 document.querySelectorAll("#agregar .siguiente").forEach(b => b.onclick = () => mostrarPaso(ORDEN[ORDEN.indexOf(pasoActual(b)) + 1]));
 document.querySelectorAll("#agregar .atras").forEach(b => b.onclick = () => mostrarPaso(ORDEN[ORDEN.indexOf(pasoActual(b)) - 1]));
 document.querySelector("#agregar .saltear").onclick = () => { delete nueva.espalda; mostrarPaso("tipo"); };
-modP.then(({ TIPOS }) => {
-  const cont = document.getElementById("tipos");
+async function pintarTipos() {
+  const { TIPOS } = await modP;
+  const cont = document.getElementById("tipos"); cont.innerHTML = "";
+  const p = perfil() === "mujer" ? "m" : "h";
   const secciones = [["cabeza", null, "Cabeza"], ["torso", "remeras", "Torso · remeras"], ["torso", "abrigos", "Torso · abrigos"],
     ["piernas", "verano", "Piernas · verano"], ["piernas", "invierno", "Piernas · invierno"], ["calzado", null, "Calzado"]];
   for (const [sl, gr, tit] of secciones) {
     const h = document.createElement("h3"); h.textContent = tit;
     const op = document.createElement("div"); op.className = "opciones";
-    for (const [tipo, nombre, s2, g2] of TIPOS) {
-      if (s2 !== sl || g2 !== gr) continue;
+    for (const [tipo, nombre, s2, g2, pf] of TIPOS) {
+      if (s2 !== sl || g2 !== gr || (pf !== "a" && pf !== p)) continue;
       const b = document.createElement("button"); b.textContent = nombre;
       b.onclick = () => {
         Object.assign(nueva, { tipo, slot: sl, grupo: gr });
@@ -598,7 +651,8 @@ modP.then(({ TIPOS }) => {
     }
     cont.append(h, op);
   }
-});
+}
+pintarTipos();
 document.getElementById("guardarPrenda").onclick = async () => {
   const m = await modP;
   const p = {
