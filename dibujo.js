@@ -148,3 +148,82 @@ export function analizarFoto(lienzo) {
   }
   return { color: aHex(base), estampa };
 }
+
+// ---------- Foto -> dibujo con su propia forma ----------
+// Toma la prenda ya recortada y la pinta en pocos colores planos (como un dibujo),
+// juntando los tonos que son el mismo color con más o menos luz (arrugas, sombras).
+export function formaPlana(origen, colores = 8) {
+  const k = Math.min(1, 420 / Math.max(origen.width, origen.height));
+  const w = Math.round(origen.width * k), h = Math.round(origen.height * k);
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const cx = c.getContext("2d"); cx.drawImage(origen, 0, 0, w, h);
+  const img = cx.getImageData(0, 0, w, h), px = img.data, n = w * h;
+  // 1. Suavizado 3x3 para que el ruido de la foto no genere manchitas.
+  const sv = new Float32Array(n * 3);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let r = 0, g = 0, b = 0, t = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+      const i = (yy * w + xx) * 4; if (px[i + 3] < 128) continue;
+      r += px[i]; g += px[i + 1]; b += px[i + 2]; t++;
+    }
+    const o = (y * w + x) * 3; if (t) { sv[o] = r / t; sv[o + 1] = g / t; sv[o + 2] = b / t; }
+  }
+  const opaco = i => px[i * 4 + 3] >= 128;
+  // 2. k-means con pocos colores.
+  const muestras = []; for (let i = 0; i < n; i += 3) if (opaco(i)) muestras.push(i);
+  if (!muestras.length) return c;
+  // Arranque "lo más distinto posible": así no se pierden detalles chicos de otro color (logos, estampas).
+  const at = i => [sv[i * 3], sv[i * 3 + 1], sv[i * 3 + 2]];
+  let cen = [at(muestras[muestras.length >> 1])];
+  const dmin = muestras.map(i => { const v = at(i); return (v[0] - cen[0][0]) ** 2 + (v[1] - cen[0][1]) ** 2 + (v[2] - cen[0][2]) ** 2; });
+  while (cen.length < colores) {
+    let m = 0; for (let q = 1; q < dmin.length; q++) if (dmin[q] > dmin[m]) m = q;
+    if (dmin[m] < 400) break;
+    const v = at(muestras[m]); cen.push(v);
+    for (let q = 0; q < dmin.length; q++) { const w = at(muestras[q]); dmin[q] = Math.min(dmin[q], (w[0] - v[0]) ** 2 + (w[1] - v[1]) ** 2 + (w[2] - v[2]) ** 2); }
+  }
+  const cerca = o => { let m = 0, md = 1e9; for (let j = 0; j < cen.length; j++) { const d = (sv[o] - cen[j][0]) ** 2 + (sv[o + 1] - cen[j][1]) ** 2 + (sv[o + 2] - cen[j][2]) ** 2; if (d < md) { md = d; m = j; } } return m; };
+  for (let it = 0; it < 8; it++) {
+    const s = cen.map(() => [0, 0, 0, 0]);
+    for (const i of muestras) { const j = cerca(i * 3); s[j][0] += sv[i * 3]; s[j][1] += sv[i * 3 + 1]; s[j][2] += sv[i * 3 + 2]; s[j][3]++; }
+    cen = cen.map((v, j) => s[j][3] ? [s[j][0] / s[j][3], s[j][1] / s[j][3], s[j][2] / s[j][3]] : v);
+  }
+  // 3. Etiquetar cada píxel y juntar tonos del mismo color (misma "tinta", distinta luz).
+  const et = new Int16Array(n).fill(-1), cuenta = cen.map(() => 0);
+  for (let i = 0; i < n; i++) if (opaco(i)) { et[i] = cerca(i * 3); cuenta[et[i]]++; }
+  const raiz = cen.map((_, j) => j), buscar = j => raiz[j] === j ? j : (raiz[j] = buscar(raiz[j]));
+  const L = v => 0.3 * v[0] + 0.59 * v[1] + 0.11 * v[2] + 1;
+  for (let a = 0; a < cen.length; a++) for (let b = a + 1; b < cen.length; b++) {
+    const [o, p] = L(cen[a]) > L(cen[b]) ? [cen[a], cen[b]] : [cen[b], cen[a]];
+    const r = L(p) / L(o); if (r < 0.55) continue;
+    const d = Math.hypot(o[0] * r - p[0], o[1] * r - p[1], o[2] * r - p[2]);
+    if (d < 22) { const ra = buscar(a), rb = buscar(b); if (ra !== rb) cuenta[ra] >= cuenta[rb] ? (raiz[rb] = ra, cuenta[ra] += cuenta[rb]) : (raiz[ra] = rb, cuenta[rb] += cuenta[ra]); }
+  }
+  for (let i = 0; i < n; i++) if (et[i] >= 0) et[i] = buscar(et[i]);
+  // 4. Filtro de moda (2 pasadas) para bordes limpios entre zonas de color.
+  for (let paso = 0; paso < 2; paso++) {
+    const nuevo = et.slice();
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x; if (et[i] < 0) continue;
+      const v = new Map();
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const yy = y + dy, xx = x + dx; if (yy < 0 || xx < 0 || yy >= h || xx >= w) continue;
+        const e = et[yy * w + xx]; if (e >= 0) v.set(e, (v.get(e) || 0) + 1);
+      }
+      let mejor = et[i], mv = 0; for (const [e, q] of v) if (q > mv) { mv = q; mejor = e; }
+      nuevo[i] = mejor;
+    }
+    et.set(nuevo);
+  }
+  // Color final de cada grupo: promedio de sus píxeles.
+  const suma = cen.map(() => [0, 0, 0, 0]);
+  for (let i = 0; i < n; i++) if (et[i] >= 0) { const s = suma[et[i]]; s[0] += sv[i * 3]; s[1] += sv[i * 3 + 1]; s[2] += sv[i * 3 + 2]; s[3]++; }
+  for (let i = 0; i < n; i++) {
+    const o = i * 4;
+    if (et[i] < 0) { px[o + 3] = 0; continue; }
+    const s = suma[et[i]]; px[o] = s[0] / s[3]; px[o + 1] = s[1] / s[3]; px[o + 2] = s[2] / s[3]; px[o + 3] = 255;
+  }
+  cx.putImageData(img, 0, 0);
+  return c;
+}

@@ -23,6 +23,9 @@
   .track::-webkit-scrollbar { display: none; }
   .item { flex: 0 0 100%; scroll-snap-align: center; display: flex; align-items: center; justify-content: center; padding: 2px 44px; }
   .item img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.15)); }
+  .item.con-rotulo { flex-direction: column; gap: 2px; }
+  .item.con-rotulo img { min-height: 0; flex: 1; }
+  .rotulo { flex: none; font-size: 11px; font-weight: 600; color: var(--texto); background: rgba(255,255,255,.75); padding: 1px 8px; border-radius: 10px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ph { width: 55%; height: 80%; max-height: 100%; background: #e2e2e2; border-radius: 10px; display: flex; align-items: center;
         justify-content: center; text-align: center; color: #888; font-size: 12px; padding: 6px; }
   .nada { color: #aaa; font-size: 12px; }
@@ -118,6 +121,7 @@
   .dibujo-prev { display: flex; justify-content: center; align-items: center; height: 180px; margin: 14px 0; background: #f4f5f7; border-radius: 12px; }
   .dibujo-prev img { max-width: 70%; max-height: 150px; }
   .ajustes-dibujo { display: flex; gap: 16px; align-items: center; font-size: 14px; margin-bottom: 12px; }
+  .ajustes-dibujo[hidden] { display: none; }
   .ajustes-dibujo input[type=color] { width: 44px; height: 32px; border: none; background: none; vertical-align: middle; }
   #descPrenda { width: 100%; font-size: 16px; padding: 10px; border: 1px solid #bbb; border-radius: 8px; }
   .por-texto { display: block; margin: 10px 0 0; }
@@ -352,7 +356,7 @@ let DIB = null;
 const svgUrl = txt => URL.createObjectURL(new Blob([txt], { type: "image/svg+xml" }));
 const dibujoDe = p => DIB.dibujar(p.tipo, p.color, p.usaEstampa === false ? null : p.estampa);
 const urlDe = p => {
-  if (!URLS.has(p.id)) URLS.set(p.id, p.color && DIB ? svgUrl(dibujoDe(p)) : URL.createObjectURL(p.frente));
+  if (!URLS.has(p.id)) URLS.set(p.id, p.forma ? URL.createObjectURL(p.forma) : p.color && DIB ? svgUrl(dibujoDe(p)) : URL.createObjectURL(p.frente));
   return URLS.get(p.id);
 };
 const itemsDe = slot => {
@@ -436,7 +440,11 @@ function pintarFila(slot) {
   const lista = clones ? [items[items.length - 1], ...items, items[0]] : items;
   for (const it of lista) {
     const d = document.createElement("div"); d.className = "item";
-    if (it.frente || it.color) { d.innerHTML = `<img src="${urlDe(it)}" alt="">`; d.firstChild.alt = it.nombre; }
+    if (it.frente || it.color) {
+      d.classList.add("con-rotulo");
+      d.innerHTML = `<img src="${urlDe(it)}" alt=""><span class="rotulo"></span>`;
+      d.firstChild.alt = it.nombre; d.lastChild.textContent = it.nombre;
+    }
     else if (ILUS && ILUS[it.base]) { d.innerHTML = `<div class="ilus">${ILUS[it.base]}</div>`; }
     else { d.innerHTML = `<div class="nada"></div>`; d.firstChild.textContent = it.nada ? "Sin nada" : it.nombre; }
     track.appendChild(d);
@@ -682,9 +690,10 @@ async function recargarPropias() {
   const m = await modP; DIB = await modD;
   PROPIAS = await m.listar();
   // Prendas cargadas antes de los dibujos: les saco color y estampa de la foto una sola vez.
-  for (const p of PROPIAS) if (!p.color && p.frente) {
+  for (const p of PROPIAS) if (p.frente && (!p.color || !p.forma)) {
     const c = await m.cargarImagen(p.frente, 800);
-    Object.assign(p, DIB.analizarFoto(c));
+    if (!p.color) Object.assign(p, DIB.analizarFoto(c));
+    if (!p.forma) p.forma = await m.aBlob(DIB.formaPlana(c));
     await m.guardar(p);
   }
   for (const u of URLS.values()) URL.revokeObjectURL(u);
@@ -748,7 +757,7 @@ for (const lado of ["frente", "espalda"]) {
     const res = (await modP).borrarFondo(original, +tol.value);
     lienzo.width = res.width; lienzo.height = res.height; lienzo.getContext("2d").drawImage(res, 0, 0);
     nueva[lado] = res;
-    if (lado === "frente") Object.assign(nueva, (await modD).analizarFoto(res));
+    if (lado === "frente") { const D = await modD; Object.assign(nueva, D.analizarFoto(res)); nueva.forma = D.formaPlana(res); }
   };
   input.onchange = async () => {
     if (!input.files[0]) return;
@@ -776,7 +785,7 @@ async function leerTexto() {
   const txt = descInput.value.trim(), r = D.leerDescripcion(txt, TIPOS);
   const prev = document.getElementById("descPrev"), info = document.getElementById("descInfo");
   nueva.textoTipo = r.tipo; nueva.color = r.color || "#cccccc";
-  delete nueva.frente; delete nueva.espalda; delete nueva.estampa;
+  delete nueva.frente; delete nueva.espalda; delete nueva.estampa; delete nueva.forma;
   prev.innerHTML = txt ? `<img alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(D.dibujar(r.tipo || "remera", nueva.color))}">` : "";
   info.textContent = !txt ? "Escribí qué prenda es y de qué color."
     : (r.tipo ? tipoInfo(r.tipo)[1] : "No reconocí la prenda, la elegís en el paso siguiente") + " · " + (r.color ? "color reconocido" : "no reconocí el color, lo podés ajustar después");
@@ -796,8 +805,10 @@ document.getElementById("textoSig").onclick = async () => {
 const colorIn = document.getElementById("colorPrenda"), estIn = document.getElementById("usarEstampa");
 async function pintarPrevNombre() {
   const D = await modD;
+  document.querySelector("#agregar .ajustes-dibujo").hidden = !!nueva.forma;
   document.getElementById("lblEstampa").hidden = !nueva.estampa;
-  document.getElementById("nombrePrev").innerHTML = `<img alt="" src="${svgUrl(D.dibujar(nueva.tipo, colorIn.value, estIn.checked ? nueva.estampa : null))}">`;
+  const src = nueva.forma ? nueva.forma.toDataURL("image/png") : svgUrl(D.dibujar(nueva.tipo, colorIn.value, estIn.checked ? nueva.estampa : null));
+  document.getElementById("nombrePrev").innerHTML = `<img alt="" src="${src}">`;
 }
 colorIn.oninput = pintarPrevNombre; estIn.onchange = pintarPrevNombre;
 document.querySelector("#agregar .saltear").onclick = () => { delete nueva.espalda; mostrarPaso("tipo"); };
@@ -832,6 +843,7 @@ document.getElementById("guardarPrenda").onclick = async () => {
     nombre: document.getElementById("nombrePrenda").value.trim() || m.tipoInfo(nueva.tipo)[1],
     frente: nueva.frente ? await m.aBlob(nueva.frente) : null, espalda: nueva.espalda ? await m.aBlob(nueva.espalda) : null,
     color: colorIn.value, estampa: nueva.estampa || null, usaEstampa: estIn.checked, desc: nueva.desc || null,
+    forma: nueva.forma ? await m.aBlob(nueva.forma) : null,
   };
   await m.guardar(p);
   irA("misprendas", "Mis prendas");
