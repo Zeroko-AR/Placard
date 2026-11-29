@@ -118,3 +118,26 @@ export function borrarFondo(origen, tolerancia = 30) {
 }
 
 export const aBlob = canvas => new Promise(ok => canvas.toBlob(ok, "image/png"));
+
+// ---------- Copia de seguridad ----------
+const aBase64 = blob => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
+const deBase64 = async url => (await fetch(url)).blob();
+const CLAVES_LS = ["placard-medidas", "placard-estado", "placard-indice", "placard-outfits"];
+
+export async function exportar() {
+  const prendas = [];
+  for (const p of await listar()) prendas.push({ ...p, frente: await aBase64(p.frente), espalda: p.espalda ? await aBase64(p.espalda) : null });
+  const miFoto = await leerAjuste("miFoto");
+  const ls = Object.fromEntries(CLAVES_LS.map(k => [k, localStorage.getItem(k)]));
+  const datos = { app: "placard", version: 1, fecha: new Date().toISOString(), prendas, miFoto: miFoto ? await aBase64(miFoto) : null, ls };
+  return new Blob([JSON.stringify(datos)], { type: "application/json" });
+}
+
+export async function importar(file) {
+  const datos = JSON.parse(await file.text());
+  if (datos.app !== "placard") throw new Error("ese archivo no es una copia de Placard");
+  for (const p of datos.prendas) await guardar({ ...p, frente: await deBase64(p.frente), espalda: p.espalda ? await deBase64(p.espalda) : null });
+  if (datos.miFoto) await guardarAjuste("miFoto", await deBase64(datos.miFoto));
+  for (const [k, v] of Object.entries(datos.ls || {})) if (v != null) localStorage.setItem(k, v);
+  return datos.prendas.length;
+}
