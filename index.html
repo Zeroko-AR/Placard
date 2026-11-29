@@ -14,27 +14,18 @@
   body { font-family: system-ui, sans-serif; background: #f2f2f2; color: #222;
          display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; }
   header { padding: 10px 14px; font-size: 14px; color: #666; text-align: center; }
-  main { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 0 8px 12px; min-height: 0; }
-  .slot { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #fff;
-          border: 1px dashed #bbb; border-radius: 8px; overflow: hidden; }
-  .slot[data-slot="cabeza"] { flex: .7; }
-  .slot[data-slot="torso"] { flex: 1.4; }
-  .slot[data-slot="piernas"] { flex: 1.4; }
-  .slot[data-slot="calzado"] { flex: .7; }
-  .bar { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px;
-         font-size: 12px; color: #555; }
+  main { flex: 1; position: relative; min-height: 0; overflow: hidden; touch-action: none; }
+  #lienzo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #zonas { position: absolute; inset: 0; pointer-events: none; }
+  .zona { position: absolute; left: 0; right: 0; pointer-events: auto; }
+  .zona .switch { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }
+  #piso { position: absolute; left: 0; right: 0; bottom: 0; cursor: grab; }
+  #cartel { position: absolute; left: 50%; transform: translate(-50%, -50%); background: rgba(40,40,40,.85);
+            color: #fff; font-size: 13px; padding: 6px 10px; border-radius: 6px; pointer-events: none; white-space: nowrap; }
+  #cargando { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #888; font-size: 14px; }
   .switch { display: flex; border: 1px solid #aaa; border-radius: 6px; overflow: hidden; }
-  .switch button { border: 0; background: #fff; padding: 3px 8px; font-size: 12px; color: #444; }
+  .switch button { border: 0; background: #fff; padding: 4px 8px; font-size: 12px; color: #444; }
   .switch button[aria-pressed="true"] { background: #555; color: #fff; }
-  .track { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
-           scrollbar-width: none; }
-  .track::-webkit-scrollbar { display: none; }
-  .item { flex: 0 0 100%; scroll-snap-align: center; display: flex; align-items: center;
-          justify-content: center; padding: 4px; }
-  .ph { height: 100%; max-height: 160px; aspect-ratio: 1; background: #ddd; border-radius: 6px;
-        display: flex; align-items: center; justify-content: center; text-align: center;
-        font-size: 13px; color: #555; padding: 6px; }
-  .dots { text-align: center; font-size: 11px; color: #999; padding-bottom: 3px; }
   /* Menú y sección Medidas (borrador, sin estética) */
   .top { display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
   .top h1 { font-size: 15px; font-weight: 600; color: #444; }
@@ -116,40 +107,58 @@ const estado = JSON.parse(localStorage.getItem("placard-estado") || "{}");
 const guardar = () => localStorage.setItem("placard-estado", JSON.stringify(estado));
 
 const app = document.getElementById("app");
+app.innerHTML = `
+  <canvas id="lienzo"></canvas>
+  <div id="zonas"></div>
+  <div id="piso" aria-label="Girar el cuerpo"></div>
+  <div id="cartel" hidden></div>
+  <div id="cargando">Armando tu cuerpo…</div>`;
 
-function render(slot) {
-  const el = document.querySelector(`[data-slot="${slot.id}"]`);
-  const grupo = slot.grupos ? (estado[slot.id] ||= slot.grupos[0][0]) : null;
-  const items = PRENDAS.filter(p => p.slot === slot.id && (!grupo || p.grupo === grupo));
-  el.querySelector(".track").innerHTML = items
-    .map(p => `<div class="item"><div class="ph">${p.nombre}</div></div>`).join("");
-  el.querySelector(".track").scrollLeft = 0;
-  el.querySelector(".dots").textContent = `1 / ${items.length}`;
-  el.querySelectorAll(".switch button").forEach(b =>
-    b.setAttribute("aria-pressed", String(b.dataset.grupo === grupo)));
+const indice = JSON.parse(localStorage.getItem("placard-indice") || "{}");
+const grupoDe = slot => slot.grupos ? (estado[slot.id] ||= slot.grupos[0][0]) : null;
+const itemsDe = slot => PRENDAS.filter(p => p.slot === slot.id && (!grupoDe(slot) || p.grupo === grupoDe(slot)));
+const claveIdx = slot => slot.id + ":" + (grupoDe(slot) || "");
+let timerCartel;
+function mostrarCartel(slot, y) {
+  const items = itemsDe(slot), i = indice[claveIdx(slot)] || 0;
+  const c = document.getElementById("cartel");
+  c.textContent = `${slot.titulo}: ${items[i].nombre} (${i + 1}/${items.length})`;
+  c.style.top = y + "px"; c.hidden = false;
+  clearTimeout(timerCartel); timerCartel = setTimeout(() => c.hidden = true, 1600);
 }
 
+// Zonas invisibles encima del cuerpo: deslizar de costado cambia la prenda de esa zona.
+const zonasEl = document.getElementById("zonas");
 for (const slot of SLOTS) {
-  const sec = document.createElement("section");
-  sec.className = "slot";
-  sec.dataset.slot = slot.id;
-  sec.innerHTML = `
-    <div class="bar"><span>${slot.titulo}</span>${
-      slot.grupos ? `<div class="switch">${slot.grupos.map(([g, t]) =>
-        `<button data-grupo="${g}">${t}</button>`).join("")}</div>` : ""}</div>
-    <div class="track"></div>
-    <div class="dots"></div>`;
-  app.appendChild(sec);
-  sec.querySelectorAll(".switch button").forEach(b => b.onclick = () => {
-    estado[slot.id] = b.dataset.grupo; guardar(); render(slot);
+  const z = document.createElement("div");
+  z.className = "zona"; z.dataset.slot = slot.id;
+  if (slot.grupos) z.innerHTML = `<div class="switch">${slot.grupos.map(([g, t]) =>
+    `<button data-grupo="${g}" aria-pressed="${grupoDe(slot) === g}">${t}</button>`).join("")}</div>`;
+  zonasEl.appendChild(z);
+  z.querySelectorAll(".switch button").forEach(btn => btn.onclick = ev => {
+    ev.stopPropagation(); estado[slot.id] = btn.dataset.grupo; guardar();
+    z.querySelectorAll(".switch button").forEach(x => x.setAttribute("aria-pressed", String(x === btn)));
+    mostrarCartel(slot, z.offsetTop + z.offsetHeight / 2);
   });
-  const track = sec.querySelector(".track");
-  track.addEventListener("scroll", () => {
-    const i = Math.round(track.scrollLeft / track.clientWidth);
-    sec.querySelector(".dots").textContent = `${i + 1} / ${track.children.length}`;
-  }, { passive: true });
-  render(slot);
+  let x0 = null;
+  z.addEventListener("pointerdown", e => { if (!e.target.closest(".switch")) x0 = e.clientX; });
+  z.addEventListener("pointerup", e => {
+    if (x0 === null) return; const dx = e.clientX - x0; x0 = null;
+    const items = itemsDe(slot), k = claveIdx(slot);
+    if (Math.abs(dx) > 30) {
+      indice[k] = ((indice[k] || 0) + (dx < 0 ? 1 : -1) + items.length) % items.length;
+      localStorage.setItem("placard-indice", JSON.stringify(indice));
+    }
+    mostrarCartel(slot, z.offsetTop + z.offsetHeight / 2);
+  });
 }
+
+// Cuerpo 3D
+const visor = import("./visor.js").then(m => m.iniciar({
+  lienzo: document.getElementById("lienzo"), piso: document.getElementById("piso"),
+  zonas: zonasEl, medidas: () => JSON.parse(localStorage.getItem("placard-medidas") || "{}"),
+})).then(v => { document.getElementById("cargando").remove(); return v; })
+  .catch(e => { document.getElementById("cargando").textContent = "No se pudo cargar el cuerpo 3D"; document.getElementById("cargando").dataset.error = e && e.stack; console.error(e); });
 
 // ---------- Menú ----------
 const abrir = () => document.body.classList.add("menu-abierto");
@@ -190,6 +199,7 @@ document.getElementById("guardarMedidas").onclick = () => {
   localStorage.setItem("placard-medidas", JSON.stringify(medidas));
   const aviso = document.getElementById("avisoMedidas");
   aviso.textContent = "Medidas guardadas";
+  visor.then(v => v && v.actualizar());
   setTimeout(() => aviso.textContent = "", 2000);
 };
 </script>
