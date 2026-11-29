@@ -45,3 +45,32 @@ export async function compartir(lamina, texto) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(archivo); a.download = archivo.name; a.click();
   return "descargado";
 }
+
+// Prueba automática gratis con un modelo abierto de Hugging Face (IDM-VTON).
+// Ojo: funciona con prendas de arriba (remeras, buzos, camperas); tiene cola y límite diario gratis.
+const GRADIO = "https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js";
+async function sobreBlanco(blob) {
+  const img = await createImageBitmap(blob);
+  const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0);
+  return new Promise(ok => c.toBlob(ok, "image/jpeg", 0.92));
+}
+export async function probarHF(fotoYo, prenda, alEstado = () => {}) {
+  alEstado("Conectando…");
+  const { Client, handle_file } = await import(GRADIO);
+  const app = await Client.connect("yisol/IDM-VTON");
+  alEstado("Generando (puede tardar uno o dos minutos si hay cola)…");
+  const job = app.submit("/tryon", {
+    dict: { background: handle_file(fotoYo), layers: [], composite: null },
+    garm_img: handle_file(await sobreBlanco(prenda.frente)),
+    garment_des: prenda.nombre, is_checked: true, is_checked_crop: true, denoise_steps: 30, seed: 42,
+  });
+  for await (const ev of job) {
+    if (ev.type === "status") {
+      if (ev.stage === "error") throw new Error(ev.message || "el servicio devolvió un error");
+      if (ev.queue && ev.position != null) alEstado(`En cola: puesto ${ev.position + 1}…`);
+    }
+    if (ev.type === "data") return ev.data[0].url;
+  }
+  throw new Error("no llegó ninguna imagen");
+}

@@ -94,6 +94,9 @@
   #cartel img { height: 56px; display: block; margin: 0 auto 4px; }
   #cartel { text-align: center; }
   #probar { flex: 1; overflow-y: auto; padding: 8px 16px 24px; }
+  .opcion { font-size: 15px; color: #333; margin: 22px 0 8px; } .opcion:first-child { margin-top: 4px; }
+  .nota { font-size: 12px; color: #777; margin-bottom: 8px; }
+  #resultadoHF { width: 100%; border-radius: 8px; border: 1px solid #ddd; margin-top: 8px; }
   #lamina { width: 100%; border-radius: 8px; border: 1px solid #ddd; }
   .pasos { font-size: 14px; color: #444; padding-left: 20px; margin: 12px 0; line-height: 1.5; }
   #textoIA { white-space: pre-wrap; font-size: 12px; background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 8px; margin: 8px 0; }
@@ -156,6 +159,7 @@
     <button class="guardar" id="irAMiFoto">Cargar mi foto</button>
   </div>
   <div id="probarListo" hidden>
+    <h2 class="opcion">Opción 1 · App de Gemini (gratis, límite diario)</h2>
     <img id="lamina" alt="Tu foto y las prendas del outfit">
     <ol class="pasos">
       <li>Tocá <b>Compartir a Gemini</b> y elegí la app de Gemini.</li>
@@ -166,6 +170,13 @@
     <details><summary>Ver el texto</summary><pre id="textoIA"></pre>
       <button class="sec" id="copiarIA">Copiar texto</button></details>
     <p class="aviso" id="avisoIA"></p>
+    <h2 class="opcion">Opción 2 · Automático con Hugging Face (gratis, puede tener cola)</h2>
+    <p class="nota">Usa un modelo abierto de prueba virtual. Solo funciona con la prenda del torso (remeras, buzos, camperas). Tu foto y la prenda se mandan a ese servicio.</p>
+    <button class="guardar" id="probarHF">Generar automático</button>
+    <p class="aviso" id="estadoHF"></p>
+    <img id="resultadoHF" alt="Resultado" hidden>
+    <h2 class="opcion">Opción 3 · Armario de Google Fotos (gratis)</h2>
+    <p class="nota">Es la función que viste: cargás las prendas en Google Fotos, armás el outfit y tocás "Try it on". No usa esta app.</p>
   </div>
 </section>
 <section id="medidas" class="vista" hidden>
@@ -305,6 +316,19 @@ document.getElementById("compartirIA").onclick = async () => {
 };
 document.getElementById("copiarIA").onclick = async () => {
   try { await navigator.clipboard.writeText(textoActual); document.getElementById("avisoIA").textContent = "Texto copiado."; } catch (e) {}
+};
+document.getElementById("probarHF").onclick = async () => {
+  const est = document.getElementById("estadoHF"), out = document.getElementById("resultadoHF");
+  const torso = seleccion().torso;
+  if (!torso || !torso.frente) { est.textContent = "Elegí una prenda tuya en el torso (las de prueba no se mandan)."; return; }
+  const btn = document.getElementById("probarHF"); btn.disabled = true; out.hidden = true;
+  try {
+    const yo = await (await modP).leerAjuste("miFoto");
+    const url = await (await modIA).probarHF(yo, torso, t => est.textContent = t);
+    out.src = url; out.hidden = false; est.textContent = "¡Listo! Mantené apretada la imagen para guardarla.";
+  } catch (e) {
+    est.textContent = "No se pudo: " + (e.message || e) + ". Puede estar caído o sin cupo gratis; probá más tarde.";
+  } finally { btn.disabled = false; }
 };
 document.getElementById("irAMiFoto").onclick = () => irA("medidas", "Medidas");
 const frescos = Promise.all(["prendas.js", "ia.js"].map(f => fetch(f, { cache: "no-cache" }).catch(() => null)));
