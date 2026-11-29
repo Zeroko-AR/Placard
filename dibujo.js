@@ -153,7 +153,7 @@ export function analizarFoto(lienzo) {
 // Toma la prenda ya recortada y la pinta en pocos colores planos (como un dibujo),
 // juntando los tonos que son el mismo color con más o menos luz (arrugas, sombras).
 export function formaPlana(origen, colores = 8) {
-  const k = Math.min(1, 420 / Math.max(origen.width, origen.height));
+  const k = Math.min(1, 640 / Math.max(origen.width, origen.height));
   const w = Math.round(origen.width * k), h = Math.round(origen.height * k);
   const c = document.createElement("canvas"); c.width = w; c.height = h;
   const cx = c.getContext("2d"); cx.drawImage(origen, 0, 0, w, h);
@@ -179,7 +179,7 @@ export function formaPlana(origen, colores = 8) {
   const dmin = muestras.map(i => { const v = at(i); return (v[0] - cen[0][0]) ** 2 + (v[1] - cen[0][1]) ** 2 + (v[2] - cen[0][2]) ** 2; });
   while (cen.length < colores) {
     let m = 0; for (let q = 1; q < dmin.length; q++) if (dmin[q] > dmin[m]) m = q;
-    if (dmin[m] < 400) break;
+    if (dmin[m] < 900) break;
     const v = at(muestras[m]); cen.push(v);
     for (let q = 0; q < dmin.length; q++) { const w = at(muestras[q]); dmin[q] = Math.min(dmin[q], (w[0] - v[0]) ** 2 + (w[1] - v[1]) ** 2 + (w[2] - v[2]) ** 2); }
   }
@@ -207,7 +207,7 @@ export function formaPlana(origen, colores = 8) {
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
       const i = y * w + x; if (et[i] < 0) continue;
       const v = new Map();
-      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         const yy = y + dy, xx = x + dx; if (yy < 0 || xx < 0 || yy >= h || xx >= w) continue;
         const e = et[yy * w + xx]; if (e >= 0) v.set(e, (v.get(e) || 0) + 1);
       }

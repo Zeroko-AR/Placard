@@ -686,14 +686,15 @@ document.getElementById("miFotoInput").onchange = async e => {
   await m.guardarAjuste("miFoto", blob); pintarMiFoto();
 };
 const modD = frescos.then(() => import("./dibujo.js"));
+const FORMA_V = 2; // si cambia la forma de dibujar, las prendas se vuelven a dibujar solas
 async function recargarPropias() {
   const m = await modP; DIB = await modD;
   PROPIAS = await m.listar();
   // Prendas cargadas antes de los dibujos: les saco color y estampa de la foto una sola vez.
-  for (const p of PROPIAS) if (p.frente && (!p.color || !p.forma)) {
+  for (const p of PROPIAS) if (p.frente && (!p.color || !p.forma || p.formaV !== FORMA_V)) {
     const c = await m.cargarImagen(p.frente, 800);
     if (!p.color) Object.assign(p, DIB.analizarFoto(c));
-    if (!p.forma) p.forma = await m.aBlob(DIB.formaPlana(c));
+    if (!p.forma || p.formaV !== FORMA_V) { p.forma = await m.aBlob(DIB.formaPlana(c)); p.formaV = FORMA_V; }
     await m.guardar(p);
   }
   for (const u of URLS.values()) URL.revokeObjectURL(u);
@@ -843,7 +844,7 @@ document.getElementById("guardarPrenda").onclick = async () => {
     nombre: document.getElementById("nombrePrenda").value.trim() || m.tipoInfo(nueva.tipo)[1],
     frente: nueva.frente ? await m.aBlob(nueva.frente) : null, espalda: nueva.espalda ? await m.aBlob(nueva.espalda) : null,
     color: colorIn.value, estampa: nueva.estampa || null, usaEstampa: estIn.checked, desc: nueva.desc || null,
-    forma: nueva.forma ? await m.aBlob(nueva.forma) : null,
+    forma: nueva.forma ? await m.aBlob(nueva.forma) : null, formaV: FORMA_V,
   };
   await m.guardar(p);
   irA("misprendas", "Mis prendas");
