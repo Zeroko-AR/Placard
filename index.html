@@ -328,17 +328,30 @@ for (const slot of SLOTS) {
       `<button data-grupo="${g}" aria-pressed="${grupoDe(slot) === g}">${t}</button>`).join("")}</div>` : "");
   collage.appendChild(f); filas[slot.id] = f;
   const track = f.querySelector(".track");
-  const ir = (i, suave = true) => {
-    const n = track.children.length; i = (i + n) % n;
-    track.scrollTo({ left: i * track.clientWidth, behavior: suave ? "smooth" : "instant" });
+  // Carrusel infinito: hay una copia del último al principio y del primero al final.
+  // Al llegar a una copia, salta sin animación a la prenda real.
+  const real = () => track.dataset.n ? +track.dataset.n : track.children.length;
+  const con = () => track.dataset.clones === "1";
+  const pos = () => Math.round(track.scrollLeft / track.clientWidth);
+  const ir = (i, suave = true) => {   // i = índice real
+    const n = real(); if (!n) return;
+    const p = con() ? i + 1 : ((i % n) + n) % n;
+    track.scrollTo({ left: p * track.clientWidth, behavior: suave ? "smooth" : "instant" });
   };
-  f.querySelector(".ant").onclick = () => ir(Math.round(track.scrollLeft / track.clientWidth) - 1);
-  f.querySelector(".sig").onclick = () => ir(Math.round(track.scrollLeft / track.clientWidth) + 1);
+  const actual = () => { const n = real(); return con() ? (((pos() - 1) % n) + n) % n : pos(); };
+  f.querySelector(".ant").onclick = () => con() ? track.scrollTo({ left: (pos() - 1) * track.clientWidth, behavior: "smooth" }) : ir(actual() - 1);
+  f.querySelector(".sig").onclick = () => con() ? track.scrollTo({ left: (pos() + 1) * track.clientWidth, behavior: "smooth" }) : ir(actual() + 1);
   let t;
   track.addEventListener("scroll", () => {
     clearTimeout(t);
     if (!track.clientWidth) return;
-    t = setTimeout(() => { if (!track.clientWidth) return; indice[claveIdx(slot)] = Math.round(track.scrollLeft / track.clientWidth); guardarIndice(); marcarCompleta(); }, 120);
+    t = setTimeout(() => {
+      if (!track.clientWidth) return;
+      const n = real();
+      if (con() && pos() === 0) ir(n - 1, false);
+      else if (con() && pos() === n + 1) ir(0, false);
+      indice[claveIdx(slot)] = actual(); guardarIndice(); marcarCompleta();
+    }, 120);
   }, { passive: true });
   f.querySelectorAll(".switch button").forEach(btn => btn.onclick = () => {
     estado[slot.id] = btn.dataset.grupo; guardar();
@@ -350,7 +363,10 @@ for (const slot of SLOTS) {
 function pintarFila(slot) {
   const f = filas[slot.id], track = f.querySelector(".track"), items = itemsDe(slot);
   track.innerHTML = "";
-  for (const it of items) {
+  const clones = items.length > 1;
+  track.dataset.n = items.length; track.dataset.clones = clones ? "1" : "0";
+  const lista = clones ? [items[items.length - 1], ...items, items[0]] : items;
+  for (const it of lista) {
     const d = document.createElement("div"); d.className = "item";
     if (it.frente) { d.innerHTML = `<img src="${urlDe(it)}" alt="">`; d.firstChild.alt = it.nombre; }
     else if (ILUS && ILUS[it.base]) { d.innerHTML = `<div class="ilus">${ILUS[it.base]}</div>`; }
