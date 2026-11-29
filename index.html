@@ -14,19 +14,24 @@
   body { font-family: system-ui, sans-serif; background: #f2f2f2; color: #222;
          display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; }
   header { padding: 10px 14px; font-size: 14px; color: #666; text-align: center; }
-  main { flex: 1; position: relative; min-height: 0; overflow: hidden; touch-action: none; }
-  #lienzo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  #zonas { position: absolute; inset: 0; pointer-events: none; }
-  .zona { position: absolute; left: 0; right: 0; pointer-events: auto; }
-  .zona .switch { position: absolute; right: 8px; top: 8px; }
+  main { flex: 1; position: relative; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  #collage { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 0 4px; }
+  .fila { position: relative; min-height: 0; }
+  .fila[data-slot="cabeza"] { flex: .55; } .fila[data-slot="torso"] { flex: 1.35; }
+  .fila[data-slot="piernas"] { flex: 1.6; margin-top: -4%; } .fila[data-slot="calzado"] { flex: .6; margin-top: -2%; }
+  .track { height: 100%; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .track::-webkit-scrollbar { display: none; }
+  .item { flex: 0 0 100%; scroll-snap-align: center; display: flex; align-items: center; justify-content: center; padding: 2px 44px; }
+  .item img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.15)); }
+  .ph { width: 55%; height: 80%; max-height: 100%; background: #e2e2e2; border-radius: 10px; display: flex; align-items: center;
+        justify-content: center; text-align: center; color: #888; font-size: 12px; padding: 6px; }
+  .nada { color: #aaa; font-size: 12px; }
   .flecha { position: absolute; top: 50%; transform: translateY(-50%); width: 36px; height: 44px; border: 0;
             background: none; color: rgba(0,0,0,.28); font-size: 26px; line-height: 1; padding: 0; }
   .flecha:active { color: rgba(0,0,0,.6); }
   .flecha.ant { left: 4px; } .flecha.sig { right: 4px; }
-  #piso { position: absolute; left: 0; right: 0; bottom: 0; cursor: grab; }
-  #cartel { position: absolute; left: 50%; transform: translate(-50%, -50%); background: rgba(40,40,40,.85);
-            color: #fff; font-size: 13px; padding: 6px 10px; border-radius: 6px; pointer-events: none; white-space: nowrap; }
-  #cargando { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #888; font-size: 14px; }
+  .fila .switch { position: absolute; right: 8px; top: 4px; z-index: 2; }
+  .probar { margin: 6px 16px 14px; padding: 12px; font-size: 15px; border-radius: 22px; border: 1px solid #aaa; background: #fff; color: #333; }
   .switch { display: flex; border: 1px solid #aaa; border-radius: 6px; overflow: hidden; }
   .switch button { border: 0; background: #fff; padding: 4px 8px; font-size: 12px; color: #444; }
   .switch button[aria-pressed="true"] { background: #555; color: #fff; }
@@ -175,12 +180,8 @@ const estado = JSON.parse(localStorage.getItem("placard-estado") || "{}");
 const guardar = () => localStorage.setItem("placard-estado", JSON.stringify(estado));
 
 const app = document.getElementById("app");
-app.innerHTML = `
-  <canvas id="lienzo"></canvas>
-  <div id="zonas"></div>
-  <div id="piso" aria-label="Girar el cuerpo"></div>
-  <div id="cartel" hidden></div>
-  <div id="cargando">Armando tu cuerpo…</div>`;
+app.innerHTML = `<div id="collage"></div>
+  <button id="probarIA" class="probar">Probármelo con IA</button>`;
 
 const indice = JSON.parse(localStorage.getItem("placard-indice") || "{}");
 const grupoDe = slot => slot.grupos ? (estado[slot.id] ||= slot.grupos[0][0]) : null;
@@ -191,70 +192,64 @@ const itemsDe = slot => {
   const f = p => p.slot === slot.id && (!grupoDe(slot) || p.grupo === grupoDe(slot));
   const propias = PROPIAS.filter(f);
   if (!propias.length) return PRENDAS.filter(f).map(p => ({ ...p, nombre: p.nombre + " (prueba)" }));
-  return slot.id === "cabeza" ? [{ nombre: "Sin nada" }, ...propias] : propias;
+  return slot.id === "cabeza" ? [{ nombre: "Sin nada", nada: true }, ...propias] : propias;
 };
 const claveIdx = slot => slot.id + ":" + (grupoDe(slot) || "");
-let timerCartel;
-function mostrarCartel(slot, y) {
-  const items = itemsDe(slot), i = (indice[claveIdx(slot)] || 0) % items.length;
-  const c = document.getElementById("cartel"), it = items[i];
-  c.innerHTML = (it.frente ? `<img src="${urlDe(it)}" alt="">` : "") + `<div></div>`;
-  c.lastChild.textContent = `${slot.titulo}: ${it.nombre} (${i + 1}/${items.length})`;
-  c.style.top = y + "px"; c.hidden = false;
-  clearTimeout(timerCartel); timerCartel = setTimeout(() => c.hidden = true, 1600);
-}
+const guardarIndice = () => localStorage.setItem("placard-indice", JSON.stringify(indice));
 
-// Zonas invisibles encima del cuerpo: deslizar de costado cambia la prenda de esa zona.
-const zonasEl = document.getElementById("zonas");
+// Collage: una fila por zona, cada una se desliza de costado o con las flechitas.
+const collage = document.getElementById("collage");
+const filas = {};
 for (const slot of SLOTS) {
-  const z = document.createElement("div");
-  z.className = "zona"; z.dataset.slot = slot.id;
-  z.innerHTML = `<button class="flecha ant" aria-label="${slot.titulo}: anterior">&#8249;</button>` +
-    `<button class="flecha sig" aria-label="${slot.titulo}: siguiente">&#8250;</button>`;
-  if (slot.grupos) z.innerHTML += `<div class="switch">${slot.grupos.map(([g, t]) =>
-    `<button data-grupo="${g}" aria-pressed="${grupoDe(slot) === g}">${t}</button>`).join("")}</div>`;
-  zonasEl.appendChild(z);
-  z.querySelectorAll(".switch button").forEach(btn => btn.onclick = ev => {
-    ev.stopPropagation(); estado[slot.id] = btn.dataset.grupo; guardar();
-    z.querySelectorAll(".switch button").forEach(x => x.setAttribute("aria-pressed", String(x === btn)));
-    mostrarCartel(slot, z.offsetTop + z.offsetHeight / 2);
-    vestirTodo();
-  });
-  const mover = paso => {
-    const items = itemsDe(slot), k = claveIdx(slot);
-    indice[k] = ((indice[k] || 0) + paso + items.length) % items.length;
-    localStorage.setItem("placard-indice", JSON.stringify(indice));
-    mostrarCartel(slot, z.offsetTop + z.offsetHeight / 2);
-    vestirTodo();
+  const f = document.createElement("div");
+  f.className = "fila"; f.dataset.slot = slot.id;
+  f.innerHTML = `<div class="track"></div>
+    <button class="flecha ant" aria-label="${slot.titulo}: anterior">&#8249;</button>
+    <button class="flecha sig" aria-label="${slot.titulo}: siguiente">&#8250;</button>` +
+    (slot.grupos ? `<div class="switch">${slot.grupos.map(([g, t]) =>
+      `<button data-grupo="${g}" aria-pressed="${grupoDe(slot) === g}">${t}</button>`).join("")}</div>` : "");
+  collage.appendChild(f); filas[slot.id] = f;
+  const track = f.querySelector(".track");
+  const ir = (i, suave = true) => {
+    const n = track.children.length; i = (i + n) % n;
+    track.scrollTo({ left: i * track.clientWidth, behavior: suave ? "smooth" : "instant" });
   };
-  // Tocar las flechitas
-  z.querySelector(".ant").onclick = ev => { ev.stopPropagation(); mover(-1); };
-  z.querySelector(".sig").onclick = ev => { ev.stopPropagation(); mover(1); };
-  // Deslizar de costado
-  let x0 = null;
-  z.addEventListener("pointerdown", e => { if (!e.target.closest(".switch, .flecha")) x0 = e.clientX; });
-  z.addEventListener("pointerup", e => {
-    if (x0 === null) return; const dx = e.clientX - x0; x0 = null;
-    if (Math.abs(dx) > 30) mover(dx < 0 ? 1 : -1); else mostrarCartel(slot, z.offsetTop + z.offsetHeight / 2);
+  f.querySelector(".ant").onclick = () => ir(Math.round(track.scrollLeft / track.clientWidth) - 1);
+  f.querySelector(".sig").onclick = () => ir(Math.round(track.scrollLeft / track.clientWidth) + 1);
+  let t;
+  track.addEventListener("scroll", () => {
+    clearTimeout(t);
+    t = setTimeout(() => { indice[claveIdx(slot)] = Math.round(track.scrollLeft / track.clientWidth); guardarIndice(); }, 120);
+  }, { passive: true });
+  f.querySelectorAll(".switch button").forEach(btn => btn.onclick = () => {
+    estado[slot.id] = btn.dataset.grupo; guardar();
+    f.querySelectorAll(".switch button").forEach(x => x.setAttribute("aria-pressed", String(x === btn)));
+    pintarFila(slot);
   });
+  f._ir = ir;
 }
-
+function pintarFila(slot) {
+  const f = filas[slot.id], track = f.querySelector(".track"), items = itemsDe(slot);
+  track.innerHTML = "";
+  for (const it of items) {
+    const d = document.createElement("div"); d.className = "item";
+    if (it.frente) { d.innerHTML = `<img src="${urlDe(it)}" alt="">`; d.firstChild.alt = it.nombre; }
+    else { d.innerHTML = `<div class="${it.nada ? "nada" : "ph"}"></div>`; d.firstChild.textContent = it.nombre; }
+    track.appendChild(d);
+  }
+  f._ir((indice[claveIdx(slot)] || 0) % items.length, false);
+}
+function pintarCollage() { for (const slot of SLOTS) pintarFila(slot); }
+pintarCollage();
 function seleccion() {
   const sel = {};
   for (const slot of SLOTS) { const items = itemsDe(slot); sel[slot.id] = items[(indice[claveIdx(slot)] || 0) % items.length]; }
   return sel;
 }
-function vestirTodo() { visor.then(v => v && v.vestir(seleccion())); }
-
-// Cuerpo 3D
-// Revalida los módulos para que el celu no se quede con una versión vieja guardada.
-const frescos = Promise.all(["visor.js", "ropa.js", "prendas.js", "cuerpo/cuerpo.js", "cuerpo/cuerpo.json", "cuerpo/cuerpo.bin"]
-  .map(f => fetch(f, { cache: "no-cache" }).catch(() => null)));
-const visor = frescos.then(() => import("./visor.js")).then(m => m.iniciar({
-  lienzo: document.getElementById("lienzo"), piso: document.getElementById("piso"),
-  zonas: zonasEl, medidas: () => JSON.parse(localStorage.getItem("placard-medidas") || "{}"),
-})).then(v => { document.getElementById("cargando").remove(); return v; })
-  .catch(e => { document.getElementById("cargando").textContent = "No se pudo cargar el cuerpo 3D"; document.getElementById("cargando").dataset.error = e && e.stack; console.error(e); });
+document.getElementById("probarIA").onclick = e => {
+  const b = e.currentTarget; b.textContent = "Muy pronto"; setTimeout(() => b.textContent = "Probármelo con IA", 1800);
+};
+const frescos = Promise.all(["prendas.js", "ia.js"].map(f => fetch(f, { cache: "no-cache" }).catch(() => null)));
 
 // ---------- Menú ----------
 const abrir = () => document.body.classList.add("menu-abierto");
@@ -297,12 +292,11 @@ document.getElementById("guardarMedidas").onclick = () => {
   localStorage.setItem("placard-medidas", JSON.stringify(medidas));
   const aviso = document.getElementById("avisoMedidas");
   aviso.textContent = "Medidas guardadas";
-  visor.then(v => v && v.actualizar());
   setTimeout(() => aviso.textContent = "", 2000);
 };
 // ---------- Mis prendas ----------
 const modP = frescos.then(() => import("./prendas.js"));
-async function recargarPropias() { PROPIAS = await (await modP).listar(); vestirTodo(); }
+async function recargarPropias() { PROPIAS = await (await modP).listar(); pintarCollage(); }
 recargarPropias();
 const NOMBRE_SLOT = { cabeza: "Cabeza", torso: "Torso", piernas: "Piernas", calzado: "Calzado" };
 const NOMBRE_GRUPO = { remeras: "remeras", abrigos: "abrigos", verano: "verano", invierno: "invierno" };
