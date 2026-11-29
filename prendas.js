@@ -1,0 +1,106 @@
+// Prendas propias: se guardan en el celu (IndexedDB), nunca se suben a internet.
+
+export const TIPOS = [
+  // [tipo, nombre, slot, grupo]
+  ["gorra", "Gorra", "cabeza", null],
+  ["gorro", "Gorro", "cabeza", null],
+  ["sombrero", "Sombrero", "cabeza", null],
+  ["remera", "Remera", "torso", "remeras"],
+  ["musculosa", "Musculosa", "torso", "remeras"],
+  ["camisa", "Camisa", "torso", "remeras"],
+  ["chomba", "Chomba", "torso", "remeras"],
+  ["buzo", "Buzo", "torso", "abrigos"],
+  ["sweater", "Sweater", "torso", "abrigos"],
+  ["campera", "Campera", "torso", "abrigos"],
+  ["camperon", "Camperón", "torso", "abrigos"],
+  ["short", "Short", "piernas", "verano"],
+  ["bermuda", "Bermuda", "piernas", "verano"],
+  ["malla", "Malla", "piernas", "verano"],
+  ["jean", "Jean", "piernas", "invierno"],
+  ["pantalon", "Pantalón", "piernas", "invierno"],
+  ["jogging", "Jogging", "piernas", "invierno"],
+  ["zapatillas", "Zapatillas", "calzado", null],
+  ["ojotas", "Ojotas", "calzado", null],
+  ["sandalias", "Sandalias", "calzado", null],
+  ["borcegos", "Borcegos", "calzado", null],
+  ["zapatos", "Zapatos", "calzado", null],
+];
+export const tipoInfo = t => TIPOS.find(x => x[0] === t);
+
+// ---------- Base de datos ----------
+let _db;
+function db() {
+  return _db ||= new Promise((ok, mal) => {
+    const r = indexedDB.open("placard", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("prendas", { keyPath: "id" });
+    r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error);
+  });
+}
+async function tx(modo, fn) {
+  const d = await db();
+  return new Promise((ok, mal) => {
+    const t = d.transaction("prendas", modo), st = t.objectStore("prendas");
+    const req = fn(st);
+    t.oncomplete = () => ok(req && req.result); t.onerror = () => mal(t.error);
+  });
+}
+export const listar = async () => ((await tx("readonly", s => s.getAll())) || []).sort((a, b) => a.creada - b.creada);
+export const guardar = p => tx("readwrite", s => s.put(p));
+export const borrar = id => tx("readwrite", s => s.delete(id));
+
+// ---------- Imágenes ----------
+export async function cargarImagen(file, maximo = 1024) {
+  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const k = Math.min(1, maximo / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return c;
+}
+
+// Borra el fondo liso: "inunda" desde los bordes todos los píxeles parecidos al color del fondo.
+// tolerancia: 0..100. Devuelve un canvas nuevo con transparencia, recortado a la prenda.
+export function borrarFondo(origen, tolerancia = 30) {
+  const w = origen.width, h = origen.height;
+  const ctx = origen.getContext("2d", { willReadFrequently: true });
+  const src = ctx.getImageData(0, 0, w, h).data;
+  // Color de fondo: promedio de los bordes
+  let r = 0, g = 0, b = 0, n = 0;
+  const muestra = i => { r += src[i]; g += src[i + 1]; b += src[i + 2]; n++; };
+  for (let x = 0; x < w; x += 4) { muestra(x * 4); muestra(((h - 1) * w + x) * 4); }
+  for (let y = 0; y < h; y += 4) { muestra(y * w * 4); muestra((y * w + w - 1) * 4); }
+  r /= n; g /= n; b /= n;
+  const lim = (tolerancia / 100) * 160, lim2 = lim * lim;
+  const dist2 = i => (src[i] - r) ** 2 + (src[i + 1] - g) ** 2 + (src[i + 2] - b) ** 2;
+  const fondo = new Uint8Array(w * h), cola = new Int32Array(w * h);
+  let ini = 0, fin = 0;
+  const empujar = p => { if (!fondo[p] && dist2(p * 4) < lim2) { fondo[p] = 1; cola[fin++] = p; } };
+  for (let x = 0; x < w; x++) { empujar(x); empujar((h - 1) * w + x); }
+  for (let y = 0; y < h; y++) { empujar(y * w); empujar(y * w + w - 1); }
+  while (ini < fin) {
+    const p = cola[ini++], x = p % w, y = (p - x) / w;
+    if (x > 0) empujar(p - 1); if (x < w - 1) empujar(p + 1);
+    if (y > 0) empujar(p - w); if (y < h - 1) empujar(p + w);
+  }
+  // Alfa con borde suave (promedio 3x3) y recorte al contenido
+  const out = new ImageData(w, h), o = out.data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const p = y * w + x;
+    let s = 0, c = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const xx = x + dx, yy = y + dy;
+      if (xx >= 0 && yy >= 0 && xx < w && yy < h) { s += fondo[yy * w + xx]; c++; }
+    }
+    const a = Math.round(255 * (1 - s / c));
+    o[p * 4] = src[p * 4]; o[p * 4 + 1] = src[p * 4 + 1]; o[p * 4 + 2] = src[p * 4 + 2]; o[p * 4 + 3] = a;
+    if (a > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  }
+  const res = document.createElement("canvas");
+  if (x1 < 0) { res.width = w; res.height = h; res.getContext("2d").putImageData(out, 0, 0); return res; }
+  res.width = x1 - x0 + 1; res.height = y1 - y0 + 1;
+  res.getContext("2d").putImageData(out, -x0, -y0);
+  return res;
+}
+
+export const aBlob = canvas => new Promise(ok => canvas.toBlob(ok, "image/png"));
