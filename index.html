@@ -544,7 +544,12 @@ async function probarAuto() {
   document.getElementById("probarListo").hidden = !yo;
   if (!yo) return;
   const sel = Object.values(seleccion()).filter(p => p && p.frente);
-  if (!sel.length) { est.textContent = "Elegí al menos una prenda tuya con foto en el placard."; return; }
+  if (!sel.length) {
+    est.textContent = PROPIAS.some(p => p.frente) ? "Elegí en el placard una prenda tuya con foto (las de ejemplo no sirven para la IA)." : "Primero cargá una prenda tuya con foto, por ejemplo una remera.";
+    resp.hidden = true; acc.hidden = true;
+    if (!PROPIAS.some(p => p.frente)) { const b = document.createElement("button"); b.className = "guardar"; b.textContent = "Agregar una prenda"; b.onclick = () => { b.remove(); irA("misprendas", "Mis prendas"); document.getElementById("btnAgregar").click(); }; est.after(b); }
+    return;
+  }
   laminaActual = await ia.armarLamina(yo, sel); textoActual = ia.textoPedido(sel);
   document.getElementById("lamina").src = URL.createObjectURL(laminaActual);
   const torso = seleccion().torso;
