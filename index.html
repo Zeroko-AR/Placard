@@ -1112,9 +1112,31 @@ function nombreAuto(tipoNom, color) {
   if (/s$/.test(tipoNom) && /[oa]$/.test(c)) c += "s";
   return tipoNom + " " + c;
 }
+// Recorte automático con IA, gratis y dentro del celu (la primera vez descarga el modelo, ~60 MB, y queda guardado).
+let fondoIA = null, iaAvisada = false;
+async function recortarConIA(c) {
+  try {
+    if (!iaAvisada) { aviso(localStorage.getItem("placard-iaFondo") ? "✨ Recortando con IA…" : "✨ Recortando con IA… la primera vez tarda un poco más"); iaAvisada = true; setTimeout(() => iaAvisada = false, 8000); }
+    fondoIA ||= import("./vendor/fondo-ia.js");
+    const m = await fondoIA, ent = await (await modP).aBlob(c);
+    const out = await m.removeBackground(ent, { publicPath: new URL("vendor/fondo/", location.href).href, model: "small", device: "cpu", output: { format: "image/png" } });
+    localStorage.setItem("placard-iaFondo", "1");
+    const r = await (await modP).cargarImagen(out, Math.max(c.width, c.height));
+    return transparencia(r) > 0.03 ? recortarBorde(r) : null;
+  } catch (e) { console.warn("Recorte IA", e); return null; }
+}
+// Achica el lienzo al contorno de la prenda
+function recortarBorde(c) {
+  const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+  let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return c;
+  const o = document.createElement("canvas"); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+  o.getContext("2d").drawImage(c, -x0, -y0); return o;
+}
 async function prendaDesdeImagen(file) {
   const m = await modP, D = await modD, c = await m.cargarImagen(file);
-  const yaRec = transparencia(c) > 0.03, res = yaRec ? c : m.borrarFondo(c, 30), rec = transparencia(res) > 0.03;
+  const yaRec = transparencia(c) > 0.03, res = yaRec ? c : (await recortarConIA(c)) || m.borrarFondo(c, 30), rec = transparencia(res) > 0.03;
   const info = D.analizarFoto(rec ? res : D.centro(c));
   return { frente: await m.aBlob(res), espalda: null, color: info.color, estampa: rec ? info.estampa : null, usaEstampa: true,
     forma: rec ? await m.aBlob(D.formaPlana(res)) : null, formaV: FORMA_V, sinForma: !rec, recortada: rec };
@@ -1226,6 +1248,7 @@ for (const lado of ["frente", "espalda"]) {
 
   const cargar = async file => {
     original = await (await modP).cargarImagen(file);
+    if (transparencia(original) <= 0.03) original = (await recortarConIA(original)) || original;
     prev.hidden = false; await procesar();
     paso.querySelector(".siguiente").disabled = false;
   };
@@ -1579,7 +1602,7 @@ async function hojaDeseo(p, nuevo = false) {
 }
 async function nuevoDeseo(file) {
   const m = await modP, D = await modD, c = await m.cargarImagen(file);
-  const res = transparencia(c) > 0.03 ? c : m.borrarFondo(c, 30);
+  const res = transparencia(c) > 0.03 ? c : (await recortarConIA(c)) || m.borrarFondo(c, 30);
   const blob = await m.aBlob(res);
   const p = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), creada: Date.now(), deseo: true,
     frente: blob, espalda: null, forma: blob, formaV: FORMA_V, sinForma: false, recortada: transparencia(res) > 0.03,
