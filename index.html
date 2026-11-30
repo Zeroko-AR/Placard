@@ -11,7 +11,12 @@
   /* Borrador SIN estética: grises y fuente del sistema. Todo lo visual se decide con Franco más adelante. */
   * { box-sizing: border-box; margin: 0; }
   html, body { height: 100%; }
-  body { font-family: system-ui, sans-serif; background: #f2f2f2; color: #222;
+  @font-face { font-family: 'Space Grotesk'; font-weight: 400; font-display: swap; src: url(fuentes/space-grotesk-latin-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Space Grotesk'; font-weight: 500; font-display: swap; src: url(fuentes/space-grotesk-latin-500-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Space Grotesk'; font-weight: 600; font-display: swap; src: url(fuentes/space-grotesk-latin-600-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Space Grotesk'; font-weight: 700; font-display: swap; src: url(fuentes/space-grotesk-latin-700-normal.woff2) format('woff2'); }
+  button, input, select, textarea { font-family: inherit; }
+  body { font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 500; background: #f2f2f2; color: #222;
          display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; }
   header { padding: 10px 14px; font-size: 14px; color: #666; text-align: center; }
   main { flex: 1; position: relative; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
@@ -127,6 +132,11 @@
   .por-texto { display: block; margin: 10px 0 0; }
   .aviso-fondo { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #fff4e0; color: #7a4a00; font-size: 13px; line-height: 1.4; }
   .aviso-fondo[hidden] { display: none; }
+  .ia-estado { display: flex; gap: 12px; align-items: center; background: #fff; border-radius: 14px; padding: 10px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  .ia-estado img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; }
+  .ia-estado p { font-size: 14px; color: var(--texto); }
+  #resultadoHF { width: 100%; border-radius: 16px; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+  .fila-ia { display: flex; gap: 8px; margin-top: 12px; } .fila-ia[hidden] { display: none; } .fila-ia > * { flex: 1; margin: 0; }
   .guia-foto { display: flex; gap: 12px; align-items: center; background: #fff; border-radius: 14px; padding: 12px; margin: 8px 0 12px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
   .guia-dibujo { flex: none; width: 104px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .guia-modo { font-size: 12px; font-weight: 700; color: var(--pri); white-space: nowrap; }
@@ -167,7 +177,7 @@
   .banner .cerrar { background: none; color: #7a4a00; font-size: 18px; padding: 0 4px; }
   .toast { position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%); background: rgba(30,40,70,.92); color: #fff; padding: 8px 14px; border-radius: 16px; font-size: 13px; z-index: 30; max-width: 86%; text-align: center; }
   #resultadoHF { width: 100%; border-radius: 8px; border: 1px solid #ddd; margin-top: 8px; }
-  #lamina { width: 100%; border-radius: 8px; border: 1px solid #ddd; }
+  #lamina { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; }
   .pasos { font-size: 14px; color: #444; padding-left: 20px; margin: 12px 0; line-height: 1.5; }
   #textoIA { white-space: pre-wrap; font-size: 12px; background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 8px; margin: 8px 0; }
   details { margin-top: 12px; font-size: 14px; color: #555; }
@@ -290,24 +300,15 @@
     <button class="guardar" id="irAMiFoto">Cargar mi foto</button>
   </div>
   <div id="probarListo" hidden>
-    <h2 class="opcion">Opción 1 · App de Gemini (gratis, límite diario)</h2>
-    <img id="lamina" alt="Tu foto y las prendas del outfit">
-    <ol class="pasos">
-      <li>Tocá <b>Compartir a Gemini</b> y elegí Gemini (o ChatGPT, Copilot, Meta AI: cada una tiene su propio límite gratis).</li>
-      <li>En Gemini, <b>pegá el texto</b> (ya queda copiado) y enviá.</li>
-      <li>Guardá la foto que te genere.</li>
-    </ol>
-    <button class="guardar" id="compartirIA">Compartir a Gemini</button>
-    <details><summary>Ver el texto</summary><pre id="textoIA"></pre>
-      <button class="sec" id="copiarIA">Copiar texto</button></details>
+    <div class="ia-estado"><img id="lamina" alt="Tu foto y las prendas"><p id="estadoHF">Preparando…</p></div>
+    <img id="resultadoHF" alt="Tu outfit puesto" hidden>
+    <div class="fila-ia" id="iaAcciones" hidden><button class="guardar" id="guardarIA">Guardar imagen</button><button class="sec" id="reintentarIA">Probar de nuevo</button></div>
+    <div id="iaRespaldo" hidden>
+      <p class="nota">Las IAs gratis automáticas están ocupadas o no aceptan esta prenda. Probalo en Gemini: tocá el botón, elegí Gemini y pegá el texto, que ya queda copiado.</p>
+      <button class="guardar" id="compartirIA">Abrir en Gemini</button>
+    </div>
     <p class="aviso" id="avisoIA"></p>
-    <h2 class="opcion">Opción 2 · Automático con Hugging Face (gratis, puede tener cola)</h2>
-    <p class="nota">Prueba en cadena con 3 modelos abiertos gratis: si uno está caído o sin cupo, pasa solo al siguiente. Solo funciona con la prenda del torso (remeras, buzos, camperas). Tu foto y la prenda se mandan a esos servicios.</p>
-    <button class="guardar" id="probarHF">Generar automático</button>
-    <p class="aviso" id="estadoHF"></p>
-    <img id="resultadoHF" alt="Resultado" hidden>
-    <h2 class="opcion">Opción 3 · Armario de Google Fotos (gratis)</h2>
-    <p class="nota">Es la función que viste: cargás las prendas en Google Fotos, armás el outfit y tocás "Try it on". No usa esta app.</p>
+    <p class="nota">Tu foto y la prenda se mandan a servicios gratis de IA solo para generar la imagen.</p>
   </div>
 </section>
 <section id="outfits" class="vista" hidden>
@@ -513,22 +514,44 @@ function seleccion() {
   for (const slot of SLOTS) { const items = itemsDe(slot); sel[slot.id] = items[(indice[claveIdx(slot)] || 0) % items.length]; }
   return sel;
 }
-let laminaActual = null, textoActual = "";
-document.getElementById("probarIA").onclick = async () => {
-  irA("probar", "Probar con IA");
+let laminaActual = null, textoActual = "", resultadoBlob = null;
+// "Probármelo con IA" en un toque: prueba sola las IAs gratis; si fallan, ofrece Gemini.
+async function probarAuto() {
   const m = await modP, ia = await modIA;
+  const est = document.getElementById("estadoHF"), out = document.getElementById("resultadoHF");
+  const acc = document.getElementById("iaAcciones"), resp = document.getElementById("iaRespaldo");
+  out.hidden = true; acc.hidden = true; resp.hidden = true; document.getElementById("avisoIA").textContent = "";
   const yo = await m.leerAjuste("miFoto");
   document.getElementById("probarSinFoto").hidden = !!yo;
   document.getElementById("probarListo").hidden = !yo;
   if (!yo) return;
   const sel = Object.values(seleccion()).filter(p => p && p.frente);
-  const aviso = document.getElementById("avisoIA");
-  if (!sel.length) { aviso.textContent = "Elegí al menos una prenda tuya en el placard (las de prueba no se mandan)."; }
-  else aviso.textContent = "";
-  laminaActual = await ia.armarLamina(yo, sel);
-  textoActual = ia.textoPedido(sel);
+  if (!sel.length) { est.textContent = "Elegí al menos una prenda tuya con foto en el placard."; return; }
+  laminaActual = await ia.armarLamina(yo, sel); textoActual = ia.textoPedido(sel);
   document.getElementById("lamina").src = URL.createObjectURL(laminaActual);
-  document.getElementById("textoIA").textContent = textoActual;
+  const torso = seleccion().torso;
+  if (!torso || !torso.frente) { est.textContent = "La prueba automática necesita una prenda tuya con foto en el torso."; resp.hidden = false; return; }
+  est.textContent = "Probándote el outfit… puede tardar un minuto.";
+  try {
+    const r = await ia.probarHF(yo, torso, t => est.textContent = t);
+    out.src = r.url; out.hidden = false; acc.hidden = false;
+    est.textContent = "¡Listo!";
+    resultadoBlob = await (await fetch(r.url)).blob().catch(() => null);
+  } catch (e) {
+    est.textContent = "No se pudo con las IAs automáticas.";
+    resp.hidden = false;
+  }
+}
+document.getElementById("probarIA").onclick = () => { irA("probar", "Probármelo con IA"); probarAuto(); };
+document.getElementById("reintentarIA").onclick = probarAuto;
+document.getElementById("guardarIA").onclick = async () => {
+  const img = document.getElementById("resultadoHF");
+  const blob = resultadoBlob || await (await fetch(img.src)).blob();
+  const file = new File([blob], "outfit-ia.png", { type: blob.type || "image/png" });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); }
+  } catch (e) {}
 };
 document.getElementById("compartirIA").onclick = async () => {
   const ia = await modIA, aviso = document.getElementById("avisoIA");
@@ -536,22 +559,6 @@ document.getElementById("compartirIA").onclick = async () => {
     const r = await ia.compartir(laminaActual, textoActual);
     aviso.textContent = r === "descargado" ? "Imagen descargada y texto copiado." : "Texto copiado: pegalo en Gemini.";
   } catch (e) { if (e.name !== "AbortError") aviso.textContent = "No se pudo compartir: " + e.message; }
-};
-document.getElementById("copiarIA").onclick = async () => {
-  try { await navigator.clipboard.writeText(textoActual); document.getElementById("avisoIA").textContent = "Texto copiado."; } catch (e) {}
-};
-document.getElementById("probarHF").onclick = async () => {
-  const est = document.getElementById("estadoHF"), out = document.getElementById("resultadoHF");
-  const torso = seleccion().torso;
-  if (!torso || !torso.frente) { est.textContent = "Elegí una prenda tuya en el torso (las de prueba no se mandan)."; return; }
-  const btn = document.getElementById("probarHF"); btn.disabled = true; out.hidden = true;
-  try {
-    const yo = await (await modP).leerAjuste("miFoto");
-    const r = await (await modIA).probarHF(yo, torso, t => est.textContent = t);
-    out.src = r.url; out.hidden = false; est.textContent = `¡Listo con ${r.servicio}! Mantené apretada la imagen para guardarla.`;
-  } catch (e) {
-    est.textContent = "No se pudo: " + (e.message || e) + ". Probá más tarde o usá la opción 1 (Compartir).";
-  } finally { btn.disabled = false; }
 };
 // ---------- Outfits favoritos ----------
 const outfits = JSON.parse(localStorage.getItem("placard-outfits") || "[]");
