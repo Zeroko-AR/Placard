@@ -854,7 +854,7 @@ document.getElementById("miFotoInput").onchange = async e => {
   await m.guardarAjuste("miFoto", blob); pintarMiFoto();
 };
 const modD = frescos.then(() => import("./dibujo.js"));
-const FORMA_V = 3; // si cambia la forma de dibujar, las prendas se vuelven a dibujar solas
+const FORMA_V = 4; // si cambia la forma de dibujar, las prendas se vuelven a dibujar solas
 async function recargarPropias() {
   const m = await modP; DIB = await modD;
   PROPIAS = await m.listar();
@@ -974,7 +974,9 @@ for (const lado of ["frente", "espalda"]) {
     const d = res.getContext("2d").getImageData(0, 0, res.width, res.height).data;
     let op = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 128) op++;
     const tapa = op / (d.length / 16), casiTodo = res.width * res.height > 0.95 * original.width * original.height;
-    const malo = casiTodo || tapa > 0.9 && res.width * res.height > 0.8 * original.width * original.height;
+    // Si la imagen ya venía recortada (sticker o recorte pegado), no hay nada que avisar aunque ocupe todo el cuadro.
+    const yaRecortada = transparencia(original) > 0.03;
+    const malo = !yaRecortada && (casiTodo || tapa > 0.9 && res.width * res.height > 0.8 * original.width * original.height);
     prev.querySelector(".aviso-fondo").hidden = !malo;
     nueva[lado] = res;
     if (lado === "frente") {
