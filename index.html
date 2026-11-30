@@ -127,6 +127,13 @@
   .por-texto { display: block; margin: 10px 0 0; }
   .aviso-fondo { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #fff4e0; color: #7a4a00; font-size: 13px; line-height: 1.4; }
   .aviso-fondo[hidden] { display: none; }
+  .guia-foto { display: flex; gap: 12px; align-items: center; background: #fff; border-radius: 14px; padding: 12px; margin: 8px 0 12px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  .guia-dibujo { flex: none; width: 104px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .guia-modo { font-size: 12px; font-weight: 700; color: var(--pri); white-space: nowrap; }
+  .guia-marco { width: 96px; height: 96px; border: 2px dashed color-mix(in srgb, var(--pri) 50%, #fff); border-radius: 10px; display: grid; place-items: center; background: #f4f6fb; }
+  .guia-marco img { max-width: 78%; max-height: 78%; }
+  .guia-marco.costado { align-items: end; padding-bottom: 10px; }
+  .guia-foto ul { margin: 0; padding-left: 16px; font-size: 12.5px; color: #444; line-height: 1.45; }
   .hoja { position: fixed; inset: 0; z-index: 20; }
   .hoja[hidden] { display: none; }
   .hoja-velo { position: absolute; inset: 0; background: rgba(20,30,60,.35); }
@@ -235,18 +242,23 @@
   <div id="listaPrendas"></div>
 </section>
 <section id="agregar" class="vista" hidden>
-  <div class="paso" data-paso="frente">
-    <h2>1. Foto de frente</h2>
-    <p>Prenda estirada sobre un fondo liso, con buena luz.</p>
+  <div class="paso" data-paso="tipo">
+    <h2>1. ¿Qué prenda es?</h2>
+    <div id="tipos"></div>
+    <div class="botones"><button class="sec cancelar">Cancelar</button></div>
+  </div>
+  <div class="paso" data-paso="frente" hidden>
+    <h2>2. Foto de frente</h2>
+    <div class="guia-foto" id="guiaFoto"></div>
     <label class="guardar elegir">Elegir foto<input type="file" accept="image/*" hidden></label>
     <button class="sec por-texto" id="porTexto">Sin foto: describirla con palabras</button>
     <div class="vista-previa" hidden><canvas></canvas>
       <label class="tol">Borrado de fondo <input type="range" min="0" max="100" value="30"></label>
       <div class="aviso-fondo" hidden><b>No pude separar la prenda del fondo.</b> La forma más fácil: en la app Fotos, abrí la foto, mantené apretada la prenda hasta que brille, tocá <b>Compartir → Guardar imagen</b> y elegí esa imagen nueva acá.</div></div>
-    <div class="botones"><button class="sec cancelar">Cancelar</button><button class="pri siguiente" disabled>Siguiente</button></div>
+    <div class="botones"><button class="sec atras">Atrás</button><button class="pri siguiente" disabled>Siguiente</button></div>
   </div>
   <div class="paso" data-paso="espalda" hidden>
-    <h2>2. Foto de espalda</h2>
+    <h2>3. Foto de espalda</h2>
     <p>Opcional, pero ayuda a que la prenda se vea bien al girar.</p>
     <label class="guardar elegir">Elegir foto<input type="file" accept="image/*" hidden></label>
     <div class="vista-previa" hidden><canvas></canvas>
@@ -261,11 +273,6 @@
     <div class="dibujo-prev" id="descPrev"></div>
     <p class="nota" id="descInfo">Escribí qué prenda es y de qué color.</p>
     <div class="botones"><button class="sec" id="textoAtras">Atrás</button><button class="pri" id="textoSig" disabled>Siguiente</button></div>
-  </div>
-  <div class="paso" data-paso="tipo" hidden>
-    <h2>3. ¿Qué prenda es?</h2>
-    <div id="tipos"></div>
-    <div class="botones"><button class="sec atras">Atrás</button></div>
   </div>
   <div class="paso" data-paso="nombre" hidden>
     <h2>4. Nombre</h2>
@@ -781,6 +788,7 @@ async function pintarLista() {
 const nueva = {};
 function mostrarPaso(nombre) {
   document.querySelectorAll("#agregar .paso").forEach(p => p.hidden = p.dataset.paso !== nombre);
+  if (nombre === "frente") pintarGuia();
   if (nombre === "nombre") { colorIn.value = nueva.color || "#cccccc"; estIn.checked = true; pintarPrevNombre(); }
   document.getElementById("agregar").scrollTop = 0;
 }
@@ -789,7 +797,7 @@ document.getElementById("btnAgregar").onclick = () => {
   document.querySelectorAll("#agregar .vista-previa").forEach(v => v.hidden = true);
   document.querySelectorAll("#agregar .siguiente").forEach(b => b.disabled = true);
   document.querySelectorAll("#agregar input[type=file]").forEach(i => i.value = "");
-  mostrarPaso("frente"); irA("agregar", "Agregar prenda");
+  mostrarPaso("tipo"); irA("agregar", "Agregar prenda");
 };
 for (const lado of ["frente", "espalda"]) {
   const paso = document.querySelector(`#agregar .paso[data-paso="${lado}"]`);
@@ -816,7 +824,7 @@ for (const lado of ["frente", "espalda"]) {
   tol.oninput = () => original && procesar();
 }
 document.querySelectorAll("#agregar .cancelar").forEach(b => b.onclick = () => irA("misprendas", "Mis prendas"));
-const ORDEN = ["frente", "espalda", "tipo", "nombre"];
+const ORDEN = ["tipo", "frente", "espalda", "nombre"];
 const pasoActual = el => el.closest(".paso").dataset.paso;
 document.querySelectorAll("#agregar .siguiente").forEach(b => b.onclick = () => mostrarPaso(ORDEN[ORDEN.indexOf(pasoActual(b)) + 1]));
 document.querySelectorAll("#agregar .atras").forEach(b => b.onclick = () => {
@@ -834,7 +842,7 @@ async function leerTexto() {
   const prev = document.getElementById("descPrev"), info = document.getElementById("descInfo");
   nueva.textoTipo = r.tipo; nueva.color = r.color || "#cccccc";
   delete nueva.frente; delete nueva.espalda; delete nueva.estampa; delete nueva.forma;
-  prev.innerHTML = txt ? `<img alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(D.dibujar(r.tipo || "remera", nueva.color))}">` : "";
+  prev.innerHTML = txt ? `<img alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(D.dibujar(r.tipo || nueva.tipo || "remera", nueva.color))}">` : "";
   info.textContent = !txt ? "Escribí qué prenda es y de qué color."
     : (r.tipo ? tipoInfo(r.tipo)[1] : "No reconocí la prenda, la elegís en el paso siguiente") + " · " + (r.color ? "color reconocido" : "no reconocí el color, lo podés ajustar después");
   document.getElementById("textoSig").disabled = !txt;
@@ -847,8 +855,24 @@ document.getElementById("textoSig").onclick = async () => {
     Object.assign(nueva, { tipo: t[0], slot: t[2], grupo: t[3] });
     document.getElementById("nombrePrenda").value = capital(nueva.desc);
     mostrarPaso("nombre");
-  } else mostrarPaso("tipo");
+  } else document.getElementById("nombrePrenda").value = capital(nueva.desc), mostrarPaso("nombre");
 };
+// Guía para sacar la foto según el tipo de prenda
+const GUIAS = {
+  arriba: ["Desde arriba", ["Estirala sobre la cama o el piso, de frente y sin arrugas grandes.", "Celu paralelo a la prenda, justo encima, que entre completa.", "Fondo liso que contraste: si la prenda es clara, fondo oscuro.", "Luz de día, sin flash ni sombras fuertes."]],
+  piernas: ["Desde arriba", ["Estiralo con las piernas juntas y rectas, cintura arriba.", "Celu paralelo a la prenda, justo encima, que entre completo.", "Fondo liso que contraste con el color.", "Luz de día, sin flash ni sombras fuertes."]],
+  calzado: ["De costado", ["Apoyá una sola zapatilla de perfil, con la punta hacia la derecha.", "Celu a la altura del piso, bien de costado: así se ven el logo y la suela.", "Fondo liso detrás (una pared o una cartulina).", "Luz de día, sin sombras fuertes."]],
+  cabeza: ["De costado", ["Apoyala sobre algo redondo (una pelota o un bowl) para que tenga forma.", "Gorras: de perfil, con la visera hacia la derecha.", "Fondo liso que contraste con el color.", "Luz de día, sin sombras fuertes."]],
+};
+async function pintarGuia() {
+  const D = await modD, g = GUIAS[nueva.slot === "torso" ? "arriba" : nueva.slot] || GUIAS.arriba;
+  const caja = document.getElementById("guiaFoto");
+  caja.innerHTML = `<div class="guia-dibujo"><span class="guia-modo"></span><div class="guia-marco"><img alt=""></div></div><ul></ul>`;
+  caja.querySelector(".guia-modo").textContent = "📱 " + g[0];
+  caja.querySelector("img").src = svgUrl(D.dibujar(nueva.tipo, "#b9c8ef"));
+  caja.querySelector(".guia-marco").classList.toggle("costado", g[0] === "De costado");
+  for (const t of g[1]) { const li = document.createElement("li"); li.textContent = t; caja.querySelector("ul").appendChild(li); }
+}
 // Vista previa del dibujo antes de guardar
 const colorIn = document.getElementById("colorPrenda"), estIn = document.getElementById("usarEstampa");
 async function pintarPrevNombre() {
@@ -859,7 +883,7 @@ async function pintarPrevNombre() {
   document.getElementById("nombrePrev").innerHTML = `<img alt="" src="${src}">`;
 }
 colorIn.oninput = pintarPrevNombre; estIn.onchange = pintarPrevNombre;
-document.querySelector("#agregar .saltear").onclick = () => { delete nueva.espalda; mostrarPaso("tipo"); };
+document.querySelector("#agregar .saltear").onclick = () => { delete nueva.espalda; mostrarPaso("nombre"); };
 async function pintarTipos() {
   const { TIPOS } = await modP;
   const cont = document.getElementById("tipos"); cont.innerHTML = "";
@@ -874,8 +898,8 @@ async function pintarTipos() {
       const b = document.createElement("button"); b.textContent = nombre;
       b.onclick = () => {
         Object.assign(nueva, { tipo, slot: sl, grupo: gr });
-        document.getElementById("nombrePrenda").value = nueva.desc ? capital(nueva.desc) : nombre;
-        mostrarPaso("nombre");
+        document.getElementById("nombrePrenda").value = nombre;
+        mostrarPaso("frente");
       };
       op.appendChild(b);
     }
