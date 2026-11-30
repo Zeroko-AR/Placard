@@ -223,6 +223,8 @@
   .mifoto img { width: 64px; height: 96px; object-fit: cover; border-radius: 6px; }
   .mifoto small { display: block; font-size: 11px; color: #888; margin: 2px 0 8px; }
   .elegir-chico { display: inline-block; }
+  .fila-chica { display: flex; gap: 6px; flex-wrap: wrap; } .pegar-chico { font: inherit; }
+  #miFotoAviso:empty { display: none; }
   /* ---------- Tema colorido y juvenil (según perfil) ---------- */
   body { --pri: #3a6dff; --sec: #7ccf1f; --texto: #1c2a4a; --f1: #f0ffd9; --f2: #e0ecff; --f3: #f7ffe9; }
   body[data-perfil="mujer"] { --pri: #ff5fa2; --sec: #7b5cff; --texto: #2b2b52; --f1: #ffe3f1; --f2: #e3f0ff; --f3: #e9ffe3; }
@@ -386,7 +388,8 @@
     <div class="mifoto">
       <img id="miFotoPrev" alt="" hidden>
       <div><b>Tu foto de cuerpo entero</b><small>De frente, parado derecho, con buena luz. Se usa solo para la prueba con IA.</small>
-        <label class="sec elegir-chico">Elegir foto<input type="file" accept="image/*" id="miFotoInput" hidden></label></div>
+        <div class="fila-chica"><label class="sec elegir-chico">Elegir foto<input type="file" accept="image/*" id="miFotoInput" hidden></label><button type="button" class="sec elegir-chico pegar-chico" id="miFotoPegar">📋 Pegar</button></div>
+        <p class="aviso" id="miFotoAviso"></p><div class="zona-pegar" id="miFotoZona" contenteditable="true" hidden inputmode="none">Mantené apretado acá y tocá <b>Pegar</b></div></div>
     </div>
   </div>
 </section>
@@ -847,12 +850,40 @@ async function pintarMiFoto() {
   if (yo) { img.src = URL.createObjectURL(yo); img.hidden = false; } else img.hidden = true;
 }
 pintarMiFoto();
-document.getElementById("miFotoInput").onchange = async e => {
-  const f = e.target.files[0]; if (!f) return;
+async function guardarMiFoto(f) {
   const m = await modP, c = await m.cargarImagen(f, 1600);
-  const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.9));
+  // Si viene recortada (fondo transparente), le pongo fondo blanco para la IA.
+  const b = document.createElement("canvas"); b.width = c.width; b.height = c.height;
+  const x = b.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, b.width, b.height); x.drawImage(c, 0, 0);
+  const blob = await new Promise(ok => b.toBlob(ok, "image/jpeg", 0.9));
   await m.guardarAjuste("miFoto", blob); pintarMiFoto();
-};
+}
+document.getElementById("miFotoInput").onchange = e => { const f = e.target.files[0]; if (f) guardarMiFoto(f); };
+// Pegar la foto (copiada desde Fotos o Google Fotos)
+{
+  const zona = document.getElementById("miFotoZona"), av = document.getElementById("miFotoAviso"), TXT = zona.innerHTML;
+  const listo = async f => { zona.hidden = true; zona.innerHTML = TXT; av.textContent = ""; await guardarMiFoto(f); };
+  const deDT = dt => { const fs = []; for (const it of dt?.items || []) if (it.kind === "file") { const f = it.getAsFile(); if (f && (!f.type || f.type.startsWith("image/"))) fs.push(f); } return fs.find(f => f.type === "image/jpeg") || fs[0] || [...(dt?.files || [])][0] || null; };
+  document.getElementById("miFotoPegar").onclick = async () => {
+    av.textContent = "";
+    try {
+      const items = await navigator.clipboard.read();
+      for (const pref of [/^image\/jpe?g$/, /^image\//, /png|jpe?g|heic|tiff|image/i])
+        for (const it of items) { const t = it.types.find(t => pref.test(t)); if (t) { await listo(await it.getType(t)); return; } }
+    } catch (e) {}
+    zona.hidden = false; zona.focus();
+  };
+  zona.addEventListener("paste", e => {
+    const f = deDT(e.clipboardData);
+    if (f) { e.preventDefault(); listo(f); return; }
+    setTimeout(async () => {
+      const im = zona.querySelector("img");
+      if (im && im.src) { try { listo(await (await fetch(im.src)).blob()); return; } catch (err) {} }
+      zona.innerHTML = TXT; av.textContent = "No llegó ninguna imagen. Copiá la foto y volvé a pegar.";
+    }, 150);
+  });
+  zona.addEventListener("beforeinput", e => { if (e.inputType !== "insertFromPaste") e.preventDefault(); });
+}
 const modD = frescos.then(() => import("./dibujo.js"));
 const FORMA_V = 4; // si cambia la forma de dibujar, las prendas se vuelven a dibujar solas
 async function recargarPropias() {
