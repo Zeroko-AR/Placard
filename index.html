@@ -92,6 +92,23 @@
   .campo-d { display: block; font-size: 13px; color: #5a6888; margin-bottom: 8px; }
   .campo-d input, .campo-d select { display: block; width: 100%; margin-top: 3px; padding: 9px 10px; border: 1.5px solid #c8d3ea; border-radius: 12px; font: inherit; color: var(--texto); background: #fff; }
   .fila-link { display: flex; gap: 6px; } .fila-link input { flex: 1; } .fila-link button { border: 1.5px solid var(--pri); color: var(--pri); background: #fff; border-radius: 12px; padding: 0 10px; font: inherit; margin-top: 3px; }
+  .menu-carga { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .menu-carga > * { display: block; text-align: center; padding: 12px; border-radius: 18px; font: inherit; font-weight: 700; border: 1.5px solid #c8d3ea; background: #fff; color: var(--texto); }
+  .menu-carga .pri { background: var(--pri); border-color: var(--pri); color: #fff; } .menu-carga .sec { border: 2px solid var(--pri); color: var(--pri); }
+  .menu-carga button:disabled { opacity: .45; } .menu-carga .link-btn { border: 0; background: none; color: #6a7898; font-weight: 600; padding: 4px; }
+  #cAviso:empty, #rAviso:empty { display: none; }
+  .lbl-q { display: block; margin: 4px 0 6px; }
+  .chips-tipo { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips-tipo button { padding: 6px 11px; border-radius: 15px; border: 1.5px solid #c8d3ea; background: #fff; font: inherit; font-size: 13px; color: var(--texto); }
+  .chips-tipo button[aria-pressed="true"] { background: var(--pri); border-color: var(--pri); color: #fff; }
+  .chips-tipo .mas-tipos { padding: 6px 8px; border-radius: 15px; border: 1.5px solid #c8d3ea; background: #fff; font: inherit; font-size: 13px; color: var(--texto); }
+  #rNombre { width: 100%; margin-top: 10px; padding: 10px; border: 1.5px solid #c8d3ea; border-radius: 12px; font: inherit; }
+  .it-varias { display: flex; gap: 10px; background: #fff; border-radius: 16px; padding: 10px; margin-bottom: 8px; align-items: flex-start; }
+  .it-varias > img { width: 64px; height: 64px; object-fit: contain; flex: none; filter: drop-shadow(2px 3px 3px rgba(28,42,74,.25)); }
+  .it-varias > div { flex: 1; min-width: 0; } .it-varias input { width: 100%; padding: 7px 8px; border: 1.5px solid #c8d3ea; border-radius: 10px; font: inherit; font-weight: 600; margin-bottom: 6px; }
+  .it-varias .chips-tipo button, .it-varias .mas-tipos { font-size: 11.5px; padding: 4px 8px; }
+  .guardar-todas { position: sticky; bottom: 8px; width: 100%; padding: 13px; border: 0; border-radius: 18px; background: var(--sec); color: #fff; font: inherit; font-weight: 700; margin-top: 6px; }
+  .guardar-todas:disabled { opacity: .5; }
   .tarjeta img.real { filter: drop-shadow(3px 5px 4px rgba(28,42,74,.25)); }
   .rotulo { flex: none; font-size: 11px; font-weight: 600; color: var(--texto); background: rgba(255,255,255,.75); padding: 1px 8px; border-radius: 10px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ph { width: 55%; height: 80%; max-height: 100%; background: #e2e2e2; border-radius: 10px; display: flex; align-items: center;
@@ -138,7 +155,7 @@
                   padding: 14px 20px; font-size: 16px; color: #333; }
   .panel button[aria-current="page"] { background: #eee; font-weight: 600; }
   .vista[hidden] { display: none !important; }
-  #medidas, #perfilVista, #calendario, #estadisticas, #valija, #deseos { flex: 1; overflow-y: auto; padding: 4px 16px 24px; }
+  #medidas, #perfilVista, #calendario, #estadisticas, #valija, #deseos, #varias { flex: 1; overflow-y: auto; padding: 4px 16px 24px; }
   #medidas p, #perfilVista p { font-size: 13px; color: #666; margin-bottom: 12px; }
   .campo { display: flex; align-items: center; justify-content: space-between; background: #fff;
            border: 1px solid #ddd; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
@@ -412,6 +429,7 @@
   <p class="nota">Recuperar agrega las prendas de la copia a las que ya tenés.</p>
   <p class="aviso" id="avisoCopia"></p>
 </section>
+<section id="varias" class="vista" hidden><div id="variasLista"></div></section>
 <section id="deseos" class="vista" hidden>
   <button type="button" class="pegar-deseo" id="deseoPegar">📋 Pegar en deseos</button>
   <p class="nota">En la página de la marca mantené apretada la foto de la prenda y tocá Copiar.</p>
@@ -1060,13 +1078,126 @@ function mostrarPaso(nombre) {
   if (nombre === "nombre") { colorIn.value = nueva.color || "#cccccc"; estIn.checked = true; pintarPrevNombre(); nueva.temporada ||= TEMP_TIPO[nueva.tipo] || "todo"; pintarTempPrenda(); }
   document.getElementById("agregar").scrollTop = 0;
 }
-document.getElementById("btnAgregar").onclick = () => {
+function abrirPasoAPaso() {
   for (const k of Object.keys(nueva)) delete nueva[k];
   document.querySelectorAll("#agregar .vista-previa").forEach(v => v.hidden = true);
   document.querySelectorAll("#agregar .siguiente").forEach(b => b.disabled = true);
   document.querySelectorAll("#agregar input[type=file]").forEach(i => i.value = "");
   mostrarPaso("tipo"); irA("agregar", "Agregar prenda");
+}
+// El + ofrece tres maneras de cargar
+document.getElementById("btnAgregar").onclick = () => {
+  hojaPanel.innerHTML = `<h3>Agregar prendas</h3>
+    <div class="menu-carga"><button class="pri" id="cRapida">📋 Pegar prenda (rápido)</button>
+    <label class="sec">🖼 Elegir varias fotos<input type="file" accept="image/*" multiple id="cVarias" hidden></label>
+    <button id="cPaso">Paso a paso (frente y espalda)</button></div>
+    <p class="aviso" id="cAviso"></p><div class="zona-pegar" id="cZona" contenteditable="true" hidden inputmode="none">Mantené apretado acá y tocá <b>Pegar</b></div>`;
+  document.getElementById("cPaso").onclick = () => { cerrarHoja(); abrirPasoAPaso(); };
+  document.getElementById("cRapida").onclick = () => pegarRapida(document.getElementById("cZona"), document.getElementById("cAviso"));
+  document.getElementById("cVarias").onchange = e => { const fs = [...e.target.files]; cerrarHoja(); if (fs.length) cargarVarias(fs); };
+  abrirHoja();
 };
+// ---------- Carga rápida y de a varias ----------
+const TIPOS_RAPIDOS = { h: ["remera", "buzo", "campera", "jean", "short", "pantalon", "zapatillas", "gorra"], m: ["remera", "top", "buzo", "jean", "pollera", "vestido", "zapatillas", "calzas"] };
+const FEM = { negro: "negra", blanco: "blanca", rojo: "roja", amarillo: "amarilla", rosado: "rosada" };
+function nombreAuto(tipoNom, color) {
+  if (!color || !DIB) return tipoNom;
+  let mejor = null, d0 = 1e9;
+  for (const [n, h] of Object.entries(DIB.COLORES)) {
+    if (/(a|as)$/.test(n) && FEM[n.replace(/a$/, "o")] === n || n === "jean" || n === "denim") continue; // forma masculina como base
+    const d = distColor(h, color); if (d < d0) { d0 = d; mejor = n; }
+  }
+  let c = mejor;
+  if (/a$/.test(tipoNom) || /as$/.test(tipoNom)) c = FEM[c] || c;
+  if (/s$/.test(tipoNom) && /[oa]$/.test(c)) c += "s";
+  return tipoNom + " " + c;
+}
+async function prendaDesdeImagen(file) {
+  const m = await modP, D = await modD, c = await m.cargarImagen(file);
+  const yaRec = transparencia(c) > 0.03, res = yaRec ? c : m.borrarFondo(c, 30), rec = transparencia(res) > 0.03;
+  const info = D.analizarFoto(rec ? res : D.centro(c));
+  return { frente: await m.aBlob(res), espalda: null, color: info.color, estampa: rec ? info.estampa : null, usaEstampa: true,
+    forma: rec ? await m.aBlob(D.formaPlana(res)) : null, formaV: FORMA_V, sinForma: !rec, recortada: rec };
+}
+async function chipsTipo(cont, elegido, onElegir) {
+  const { TIPOS, tipoInfo } = await modP, per = perfil() === "mujer" ? "m" : "h";
+  cont.innerHTML = "";
+  const pinta = () => cont.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === elegido)));
+  for (const t of TIPOS_RAPIDOS[per]) { const b = document.createElement("button"); b.type = "button"; b.dataset.t = t; b.textContent = tipoInfo(t)[1]; b.onclick = () => { elegido = t; pinta(); sel.value = ""; onElegir(t); }; cont.appendChild(b); }
+  const sel = document.createElement("select"); sel.className = "mas-tipos"; sel.add(new Option("Más…", ""));
+  for (const [id, nom, , , pf] of TIPOS) if ((pf === "a" || pf === per) && !TIPOS_RAPIDOS[per].includes(id)) sel.add(new Option(nom, id));
+  sel.onchange = () => { if (sel.value) { elegido = sel.value; pinta(); onElegir(sel.value); } };
+  if (elegido && !TIPOS_RAPIDOS[per].includes(elegido)) sel.value = elegido;
+  cont.appendChild(sel); pinta();
+}
+async function guardarRapida(base, tipo, nombre) {
+  const m = await modP, info = m.tipoInfo(tipo);
+  const p = { ...base, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), creada: Date.now(),
+    tipo, slot: info[2], grupo: info[3], temporada: TEMP_TIPO[tipo] || "todo", nombre: nombre || nombreAuto(info[1], base.color), desc: null };
+  await m.guardar(p);
+}
+let cargadasRapida = 0;
+async function pegarRapida(zona, av) {
+  const leer = async () => {
+    try {
+      const items = await navigator.clipboard.read();
+      for (const pref of [/^image\/png$/, /^image\//, /png|jpe?g|heic|tiff|webp|image/i])
+        for (const it of items) { const t = it.types.find(t => pref.test(t)); if (t) return await it.getType(t); }
+    } catch (e) {}
+    return null;
+  };
+  const f = await leer();
+  if (f) return hojaRapida(f);
+  zona.hidden = false; zona.focus(); av.textContent = "";
+  const TXT = zona.innerHTML;
+  zona.onpaste = e => {
+    const fs = []; for (const it of e.clipboardData?.items || []) if (it.kind === "file") { const x = it.getAsFile(); if (x) fs.push(x); }
+    const x = fs.find(y => y.type === "image/png") || fs[0];
+    if (x) { e.preventDefault(); hojaRapida(x); return; }
+    setTimeout(async () => { const im = zona.querySelector("img"); if (im?.src) { try { hojaRapida(await (await fetch(im.src)).blob()); return; } catch (err) {} } zona.innerHTML = TXT; av.textContent = "No llegó ninguna imagen. Copiá el sticker y volvé a pegar."; }, 150);
+  };
+  zona.onbeforeinput = e => { if (e.inputType !== "insertFromPaste") e.preventDefault(); };
+}
+async function hojaRapida(file) {
+  hojaPanel.innerHTML = `<h3>Carga rápida</h3><p class="sub" id="rCont"></p><p class="sub">Preparando…</p>`; abrirHoja();
+  const base = await prendaDesdeImagen(file);
+  let tipo = null;
+  hojaPanel.innerHTML = `<h3>Carga rápida</h3><p class="sub">${cargadasRapida ? `Ya cargaste ${cargadasRapida}` : "Pegaste una prenda"}</p>
+    <img class="deseo-prev" id="rPrev" alt=""><b class="lbl-q">¿Qué es?</b><div class="chips chips-tipo" id="rTipos"></div>
+    <input type="text" id="rNombre" maxlength="40" placeholder="Nombre (se completa solo)">
+    <div class="menu-carga"><button class="pri" id="rOtra" disabled>Guardar y pegar otra 📋</button><button id="rFin" disabled>Guardar y terminar</button><button class="link-btn" id="rCancelar">Cancelar</button></div>
+    <p class="aviso" id="rAviso"></p><div class="zona-pegar" id="rZona" contenteditable="true" hidden inputmode="none">Mantené apretado acá y tocá <b>Pegar</b></div>`;
+  const $ = id => document.getElementById(id);
+  $("rPrev").src = URL.createObjectURL(base.recortada ? base.frente : base.forma || base.frente);
+  if (!base.recortada) $("rAviso").textContent = "Esta imagen tiene fondo: se va a ver como dibujo. Para que se vea real, pegá el sticker recortado.";
+  let auto = "";
+  const { tipoInfo } = await modP;
+  await chipsTipo($("rTipos"), null, t => { tipo = t; $("rOtra").disabled = $("rFin").disabled = false; if (!$("rNombre").value || $("rNombre").value === auto) { auto = nombreAuto(tipoInfo(t)[1], base.color); $("rNombre").value = auto; } });
+  const guardarYa = async () => { await guardarRapida(base, tipo, $("rNombre").value.trim()); cargadasRapida++; };
+  $("rOtra").onclick = async () => { await guardarYa(); aviso("Guardada ✓ Copiá la próxima y pegala"); pegarRapida($("rZona"), $("rAviso")); };
+  $("rFin").onclick = async () => { await guardarYa(); cerrarHoja(); aviso(`Listo: cargaste ${cargadasRapida}`); cargadasRapida = 0; pintarLista(); };
+  $("rCancelar").onclick = () => { cerrarHoja(); cargadasRapida = 0; pintarLista(); };
+}
+async function cargarVarias(files) {
+  const cont = document.getElementById("variasLista");
+  irA("varias", "Cargar varias"); cont.innerHTML = `<p class="nota">Preparando ${files.length} fotos…</p>`;
+  const { tipoInfo } = await modP;
+  const filas = [];
+  for (const f of files) { try { filas.push({ base: await prendaDesdeImagen(f), tipo: null, nombre: "" }); } catch (e) {} }
+  cont.innerHTML = `<p class="nota">${filas.length} prendas · marcá qué es cada una y guardá.</p>`;
+  const btn = document.createElement("button"); btn.className = "guardar-todas"; btn.disabled = true;
+  const actualizar = () => { const n = filas.filter(x => x.tipo).length; btn.disabled = !n; btn.textContent = n === filas.length ? `✓ Guardar las ${n}` : `✓ Guardar ${n} de ${filas.length} (faltan tipos)`; };
+  for (const x of filas) {
+    const r = document.createElement("div"); r.className = "it-varias";
+    r.innerHTML = `<img alt=""><div><input type="text" maxlength="40" placeholder="Elegí el tipo"><div class="chips chips-tipo"></div></div>`;
+    r.querySelector("img").src = URL.createObjectURL(x.base.recortada ? x.base.frente : x.base.forma || x.base.frente);
+    const inp = r.querySelector("input"); inp.oninput = () => x.nombre = inp.value.trim();
+    await chipsTipo(r.querySelector(".chips"), null, t => { x.tipo = t; if (!x.nombre || x.nombre === x.auto) { x.auto = x.nombre = nombreAuto(tipoInfo(t)[1], x.base.color); inp.value = x.nombre; } actualizar(); });
+    cont.appendChild(r);
+  }
+  btn.onclick = async () => { let n = 0; for (const x of filas) if (x.tipo) { await guardarRapida(x.base, x.tipo, x.nombre); n++; } aviso(`Guardaste ${n} prendas`); irA("misprendas", "Mis prendas"); };
+  cont.appendChild(btn); actualizar();
+}
 for (const lado of ["frente", "espalda"]) {
   const paso = document.querySelector(`#agregar .paso[data-paso="${lado}"]`);
   const input = paso.querySelector("input[type=file]"), prev = paso.querySelector(".vista-previa");
