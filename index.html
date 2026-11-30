@@ -539,6 +539,7 @@ async function probarAuto() {
   const est = document.getElementById("estadoHF"), out = document.getElementById("resultadoHF");
   const acc = document.getElementById("iaAcciones"), resp = document.getElementById("iaRespaldo");
   out.hidden = true; acc.hidden = true; resp.hidden = true; document.getElementById("avisoIA").textContent = "";
+  document.querySelectorAll(".btn-agregar-ia").forEach(x => x.remove());
   const yo = await m.leerAjuste("miFoto");
   document.getElementById("probarSinFoto").hidden = !!yo;
   document.getElementById("probarListo").hidden = !yo;
@@ -547,7 +548,7 @@ async function probarAuto() {
   if (!sel.length) {
     est.textContent = PROPIAS.some(p => p.frente) ? "Elegí en el placard una prenda tuya con foto (las de ejemplo no sirven para la IA)." : "Primero cargá una prenda tuya con foto, por ejemplo una remera.";
     resp.hidden = true; acc.hidden = true;
-    if (!PROPIAS.some(p => p.frente)) { const b = document.createElement("button"); b.className = "guardar"; b.textContent = "Agregar una prenda"; b.onclick = () => { b.remove(); irA("misprendas", "Mis prendas"); document.getElementById("btnAgregar").click(); }; est.after(b); }
+    if (!PROPIAS.some(p => p.frente)) { document.querySelectorAll(".btn-agregar-ia").forEach(x => x.remove()); const b = document.createElement("button"); b.className = "guardar btn-agregar-ia"; b.textContent = "Agregar una prenda"; b.onclick = () => { b.remove(); irA("misprendas", "Mis prendas"); document.getElementById("btnAgregar").click(); }; est.after(b); }
     return;
   }
   laminaActual = await ia.armarLamina(yo, sel); textoActual = ia.textoPedido(sel);
