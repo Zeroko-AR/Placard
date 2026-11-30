@@ -227,3 +227,17 @@ export function formaPlana(origen, colores = 8) {
   cx.putImageData(img, 0, 0);
   return c;
 }
+
+// ¿La foto quedó sin recortar? (casi todo opaco = no se pudo separar del fondo)
+export function sinRecortar(lienzo) {
+  const d = lienzo.getContext("2d").getImageData(0, 0, lienzo.width, lienzo.height).data;
+  let op = 0, n = 0; for (let i = 3; i < d.length; i += 40) { n++; if (d[i] > 128) op++; }
+  return op / n > 0.9;
+}
+// El centro de la foto (para sacar el color de la prenda cuando no hay recorte)
+export function centro(lienzo) {
+  const c = document.createElement("canvas"), w = lienzo.width, h = lienzo.height;
+  c.width = Math.round(w * 0.4); c.height = Math.round(h * 0.4);
+  c.getContext("2d").drawImage(lienzo, w * 0.3, h * 0.3, c.width, c.height, 0, 0, c.width, c.height);
+  return c;
+}

@@ -767,15 +767,17 @@ document.getElementById("miFotoInput").onchange = async e => {
   await m.guardarAjuste("miFoto", blob); pintarMiFoto();
 };
 const modD = frescos.then(() => import("./dibujo.js"));
-const FORMA_V = 2; // si cambia la forma de dibujar, las prendas se vuelven a dibujar solas
+const FORMA_V = 3; // si cambia la forma de dibujar, las prendas se vuelven a dibujar solas
 async function recargarPropias() {
   const m = await modP; DIB = await modD;
   PROPIAS = await m.listar();
   // Prendas cargadas antes de los dibujos: les saco color y estampa de la foto una sola vez.
-  for (const p of PROPIAS) if (p.frente && (!p.color || !p.forma || p.formaV !== FORMA_V)) {
-    const c = await m.cargarImagen(p.frente, 800);
-    if (!p.color) Object.assign(p, DIB.analizarFoto(c));
-    if (!p.forma || p.formaV !== FORMA_V) { p.forma = await m.aBlob(DIB.formaPlana(c)); p.formaV = FORMA_V; }
+  for (const p of PROPIAS) if (p.frente && (!p.color || p.formaV !== FORMA_V || (!p.forma && !p.sinForma))) {
+    const c = await m.cargarImagen(p.frente, 800), malo = DIB.sinRecortar(c);
+    if (!p.color || malo) Object.assign(p, DIB.analizarFoto(malo ? DIB.centro(c) : c));
+    if (malo) { p.forma = null; p.sinForma = true; p.estampa = null; }
+    else { p.forma = await m.aBlob(DIB.formaPlana(c)); p.sinForma = false; }
+    p.formaV = FORMA_V;
     await m.guardar(p);
   }
   for (const u of URLS.values()) URL.revokeObjectURL(u);
@@ -867,10 +869,18 @@ for (const lado of ["frente", "espalda"]) {
     const d = res.getContext("2d").getImageData(0, 0, res.width, res.height).data;
     let op = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 128) op++;
     const tapa = op / (d.length / 16), casiTodo = res.width * res.height > 0.95 * original.width * original.height;
-    prev.querySelector(".aviso-fondo").hidden = !(casiTodo || tapa > 0.9 && res.width * res.height > 0.8 * original.width * original.height);
+    const malo = casiTodo || tapa > 0.9 && res.width * res.height > 0.8 * original.width * original.height;
+    prev.querySelector(".aviso-fondo").hidden = !malo;
     nueva[lado] = res;
-    if (lado === "frente") { const D = await modD; Object.assign(nueva, D.analizarFoto(res)); nueva.forma = D.formaPlana(res); }
+    if (lado === "frente") {
+      // Si no se pudo separar del fondo, uso el dibujo genérico con el color del centro de la foto.
+      const D = await modD;
+      Object.assign(nueva, D.analizarFoto(malo ? D.centro(original) : res));
+      if (malo) nueva.estampa = null;
+      nueva.forma = malo ? null : D.formaPlana(res);
+    }
   };
+
   input.onchange = async () => {
     if (!input.files[0]) return;
     original = await (await modP).cargarImagen(input.files[0]);
@@ -971,7 +981,7 @@ document.getElementById("guardarPrenda").onclick = async () => {
     nombre: document.getElementById("nombrePrenda").value.trim() || m.tipoInfo(nueva.tipo)[1],
     frente: nueva.frente ? await m.aBlob(nueva.frente) : null, espalda: nueva.espalda ? await m.aBlob(nueva.espalda) : null,
     color: colorIn.value, estampa: nueva.estampa || null, usaEstampa: estIn.checked, desc: nueva.desc || null,
-    forma: nueva.forma ? await m.aBlob(nueva.forma) : null, formaV: FORMA_V,
+    forma: nueva.forma ? await m.aBlob(nueva.forma) : null, formaV: FORMA_V, sinForma: !nueva.forma && !!nueva.frente,
   };
   await m.guardar(p);
   irA("misprendas", "Mis prendas");
