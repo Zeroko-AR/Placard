@@ -411,8 +411,9 @@
     <div class="fila-ia" id="iaAcciones" hidden><button class="guardar" id="favIA">♥ Guardar look</button><button class="sec" id="guardarIA">Guardar imagen</button></div>
     <div class="fila-ia" id="iaAcciones2" hidden><button class="sec" id="reintentarIA">Probar de nuevo</button><button class="sec" id="volverIA">Volver al placard</button></div>
     <div id="iaRespaldo" hidden>
-      <p class="nota">Las IAs gratis automáticas están ocupadas o no aceptan esta prenda. Probalo en Gemini: tocá el botón, elegí Gemini y pegá el texto, que ya queda copiado.</p>
-      <button class="guardar" id="compartirIA">Abrir en Gemini</button>
+      <p class="nota" id="notaGemini">Con Gemini sale el outfit completo, con gorra y calzado: 1) tocá <b>Abrir en Gemini</b> y pegá el texto, que ya queda copiado; 2) en Gemini mantené apretada la imagen que te hace y tocá <b>Copiar</b>; 3) volvé acá y tocá <b>Pegar resultado</b>.</p>
+      <div class="fila-ia"><button class="guardar" id="compartirIA">Abrir en Gemini</button><button class="sec" id="pegarIA">📋 Pegar resultado</button></div>
+      <div class="zona-pegar" id="zonaIA" contenteditable="true" hidden inputmode="none">Mantené apretado acá y tocá <b>Pegar</b></div>
     </div>
     <p class="aviso" id="avisoIA"></p>
     <p class="nota">Tu foto y la prenda se mandan a servicios gratis de IA solo para generar la imagen.</p>
@@ -689,6 +690,7 @@ async function probarAuto() {
   }
   laminaActual = await ia.armarLamina(yo, sel); textoActual = ia.textoPedido(sel);
   document.getElementById("lamina").src = URL.createObjectURL(laminaActual);
+  resp.hidden = false; // Gemini y "Pegar resultado" siempre a mano
   const torso = seleccion().torso;
   if (!torso || !torso.frente) { est.textContent = "La prueba automática necesita una prenda tuya con foto en el torso."; resp.hidden = false; return; }
   est.textContent = "Probándote el outfit… puede tardar un minuto.";
@@ -697,7 +699,8 @@ async function probarAuto() {
     const r = await ia.probarHF(yo, torso, t => est.textContent = t, piernas && piernas.frente ? piernas : null);
     if (r.faltoAbajo) aviso("La parte de abajo no se pudo probar esta vez; te muestro la de arriba");
     out.src = r.url; out.hidden = false; acc.hidden = false; document.getElementById("favIA").disabled = false; document.getElementById("favIA").textContent = "♥ Guardar look";
-    est.textContent = "¡Listo!";
+    est.textContent = "¡Listo! Para el outfit completo con gorra y calzado, usá Gemini.";
+    resp.hidden = false;
     resultadoBlob = await (await fetch(r.url)).blob().catch(() => null);
   } catch (e) {
     est.textContent = "No se pudo con las IAs automáticas.";
@@ -741,6 +744,34 @@ async function generarImagenLook(o) {
     pintarOutfitsPerfil();
   } catch (e) { aviso("No se pudo generar la imagen. Probá de nuevo desde el look en Perfil"); }
   finally { generando.delete(o.id); }
+}
+// Traer el resultado de Gemini (copiado) a la app
+function mostrarResultadoIA(blob) {
+  const out = document.getElementById("resultadoHF");
+  resultadoBlob = blob; out.src = URL.createObjectURL(blob); out.hidden = false;
+  document.getElementById("iaAcciones").hidden = false;
+  const f = document.getElementById("favIA"); f.disabled = false; f.textContent = "♥ Guardar look";
+  document.getElementById("estadoHF").textContent = "¡Listo! Tu outfit desde Gemini.";
+  document.getElementById("zonaIA").hidden = true;
+  out.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+{
+  const zona = document.getElementById("zonaIA"), TXT = zona.innerHTML, av = document.getElementById("avisoIA");
+  document.getElementById("pegarIA").onclick = async () => {
+    av.textContent = "";
+    try {
+      const items = await navigator.clipboard.read();
+      for (const pref of [/^image\/png$/, /^image\//, /png|jpe?g|heic|webp|image/i])
+        for (const it of items) { const t = it.types.find(t => pref.test(t)); if (t) { mostrarResultadoIA(await it.getType(t)); return; } }
+    } catch (e) {}
+    zona.hidden = false; zona.focus();
+  };
+  zona.addEventListener("paste", e => {
+    const fs = []; for (const it of e.clipboardData?.items || []) if (it.kind === "file") { const x = it.getAsFile(); if (x) fs.push(x); }
+    if (fs.length) { e.preventDefault(); mostrarResultadoIA(fs[0]); return; }
+    setTimeout(async () => { const im = zona.querySelector("img"); if (im?.src) { try { mostrarResultadoIA(await (await fetch(im.src)).blob()); return; } catch (err) {} } zona.innerHTML = TXT; av.textContent = "No llegó ninguna imagen. En Gemini mantené apretada la imagen, tocá Copiar y volvé a pegar."; }, 150);
+  });
+  zona.addEventListener("beforeinput", e => { if (e.inputType !== "insertFromPaste") e.preventDefault(); });
 }
 document.getElementById("guardarIA").onclick = async () => {
   const img = document.getElementById("resultadoHF");
