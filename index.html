@@ -37,6 +37,8 @@
   .item .piso { flex: none; width: 55%; height: 10px; margin-top: -6px; border-radius: 50%; background: radial-gradient(closest-side, rgba(28,42,74,.30), transparent); }
   #hojaGenerar { display: block; width: 100%; margin: 8px 0; padding: 10px; border-radius: 14px; border: 2px dashed var(--pri); background: #fff; color: var(--pri); font: inherit; font-weight: 600; }
   #hojaGenerar[hidden] { display: none; }
+  .fila-foto { display: flex; gap: 8px; align-items: stretch; } .fila-foto > * { flex: 1; margin-top: 0 !important; } .fila-foto .pegar { color: var(--pri) !important; border: 2px solid var(--pri) !important; font: inherit; font-weight: 600; }
+  .aviso-pegar:empty { display: none; }
   .tarjeta img.real { filter: drop-shadow(3px 5px 4px rgba(28,42,74,.25)); }
   .rotulo { flex: none; font-size: 11px; font-weight: 600; color: var(--texto); background: rgba(255,255,255,.75); padding: 1px 8px; border-radius: 10px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ph { width: 55%; height: 80%; max-height: 100%; background: #e2e2e2; border-radius: 10px; display: flex; align-items: center;
@@ -287,20 +289,20 @@
   <div class="paso" data-paso="frente" hidden>
     <h2>2. Foto de frente</h2>
     <div class="guia-foto" id="guiaFoto"></div>
-    <label class="guardar elegir">Elegir foto<input type="file" accept="image/*" hidden></label>
+    <div class="fila-foto"><label class="guardar elegir">Elegir foto<input type="file" accept="image/*" hidden></label><button type="button" class="guardar elegir sec-claro pegar">📋 Pegar imagen</button></div><p class="aviso aviso-pegar"></p>
     <button class="sec por-texto" id="porTexto">Sin foto: describirla con palabras</button>
     <div class="vista-previa" hidden><canvas></canvas>
       <label class="tol">Borrado de fondo <input type="range" min="0" max="100" value="30"></label>
-      <div class="aviso-fondo" hidden><b>No pude separar la prenda del fondo.</b> La forma más fácil: en la app Fotos, abrí la foto, mantené apretada la prenda hasta que brille, tocá <b>Compartir → Guardar imagen</b> y elegí esa imagen nueva acá.</div></div>
+      <div class="aviso-fondo" hidden><b>No pude separar la prenda del fondo.</b> La forma más fácil: en la app Fotos, abrí la foto, mantené apretada la prenda hasta que brille, tocá <b>Copiar</b> y acá tocá <b>📋 Pegar imagen</b>.</div></div>
     <div class="botones"><button class="sec atras">Atrás</button><button class="pri siguiente" disabled>Siguiente</button></div>
   </div>
   <div class="paso" data-paso="espalda" hidden>
     <h2>3. Foto de espalda</h2>
     <p>Opcional, pero ayuda a que la prenda se vea bien al girar.</p>
-    <label class="guardar elegir">Elegir foto<input type="file" accept="image/*" hidden></label>
+    <div class="fila-foto"><label class="guardar elegir">Elegir foto<input type="file" accept="image/*" hidden></label><button type="button" class="guardar elegir sec-claro pegar">📋 Pegar imagen</button></div><p class="aviso aviso-pegar"></p>
     <div class="vista-previa" hidden><canvas></canvas>
       <label class="tol">Borrado de fondo <input type="range" min="0" max="100" value="30"></label>
-      <div class="aviso-fondo" hidden><b>No pude separar la prenda del fondo.</b> La forma más fácil: en la app Fotos, abrí la foto, mantené apretada la prenda hasta que brille, tocá <b>Compartir → Guardar imagen</b> y elegí esa imagen nueva acá.</div></div>
+      <div class="aviso-fondo" hidden><b>No pude separar la prenda del fondo.</b> La forma más fácil: en la app Fotos, abrí la foto, mantené apretada la prenda hasta que brille, tocá <b>Copiar</b> y acá tocá <b>📋 Pegar imagen</b>.</div></div>
     <div class="botones"><button class="sec atras">Atrás</button><button class="sec saltear">Saltear</button><button class="pri siguiente" disabled>Siguiente</button></div>
   </div>
   <div class="paso" data-paso="texto" hidden>
@@ -937,12 +939,29 @@ for (const lado of ["frente", "espalda"]) {
     }
   };
 
-  input.onchange = async () => {
-    if (!input.files[0]) return;
-    original = await (await modP).cargarImagen(input.files[0]);
+  const cargar = async file => {
+    original = await (await modP).cargarImagen(file);
     prev.hidden = false; await procesar();
     paso.querySelector(".siguiente").disabled = false;
   };
+  input.onchange = () => { if (input.files[0]) cargar(input.files[0]); };
+  // Pegar: en Fotos mantenés apretada la prenda, tocás "Copiar" y acá "Pegar imagen".
+  const avisoPegar = paso.querySelector(".aviso-pegar");
+  paso.querySelector(".pegar").onclick = async () => {
+    avisoPegar.textContent = "";
+    try {
+      for (const item of await navigator.clipboard.read()) {
+        const tipo = item.types.find(t => t.startsWith("image/"));
+        if (tipo) { await cargar(await item.getType(tipo)); return; }
+      }
+      avisoPegar.textContent = "No hay ninguna imagen copiada. En Fotos, mantené apretada la prenda y tocá Copiar.";
+    } catch (e) { avisoPegar.textContent = "No pude leer lo copiado. Probá de nuevo y, si el iPhone pregunta, tocá Pegar."; }
+  };
+  document.addEventListener("paste", e => {
+    if (paso.hidden) return;
+    const f = [...(e.clipboardData?.files || [])].find(x => x.type.startsWith("image/"));
+    if (f) { e.preventDefault(); cargar(f); }
+  });
   tol.oninput = () => original && procesar();
 }
 document.querySelectorAll("#agregar .cancelar").forEach(b => b.onclick = () => irA("misprendas", "Mis prendas"));
