@@ -1,5 +1,5 @@
 // Funciona sin internet: primero intenta la red (para tener siempre lo último) y si no hay, usa lo guardado.
-const CACHE = "placard-v19";
+const CACHE = "placard-v20";
 const BASICOS = ["./", "index.html", "prendas.js", "ia.js", "ilustraciones.js", "dibujo.js", "manifest.webmanifest", "fuentes/space-grotesk-latin-500-normal.woff2", "fuentes/space-grotesk-latin-600-normal.woff2", "fuentes/space-grotesk-latin-700-normal.woff2"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASICOS))); self.skipWaiting(); });
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));

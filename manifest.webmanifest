@@ -1,8 +1,12 @@
 {
-  "name": "Placard",
-  "short_name": "Placard",
+  "name": "Vestite",
+  "short_name": "Vestite",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f2f2f2",
-  "theme_color": "#f2f2f2"
+  "theme_color": "#f2f2f2",
+  "icons": [
+    { "src": "iconos/hombre-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "iconos/hombre-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
 }

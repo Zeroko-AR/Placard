@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Placard</title>
+<title>Vestite</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Placard">
+<meta name="apple-mobile-web-app-title" content="Vestite">
+<link rel="apple-touch-icon" id="iconoApple" href="iconos/hombre-180.png">
+<link rel="icon" id="iconoWeb" href="iconos/hombre-192.png">
 <style>
   /* Borrador SIN estética: grises y fuente del sistema. Todo lo visual se decide con Franco más adelante. */
   * { box-sizing: border-box; margin: 0; }
@@ -254,7 +256,7 @@
 <body data-perfil="hombre">
 <div class="top">
   <button class="menu-btn" id="abrirMenu" aria-label="Abrir menú">&#9776;</button>
-  <h1 id="tituloVista">Placard</h1>
+  <h1 id="tituloVista">Vestite</h1>
   <button class="mas-btn" id="btnAgregar" aria-label="Agregar prenda" hidden>+</button>
 </div>
 <div class="pestanas" id="pestanas">
@@ -263,7 +265,7 @@
 </div>
 <div class="velo" id="velo"></div>
 <nav class="panel" id="panel" aria-label="Menú">
-  <button data-vista="app" aria-current="page">Placard</button>
+  <button data-vista="app" aria-current="page">Vestite</button>
   <button data-vista="misprendas">Mis prendas</button>
   <button data-vista="perfilVista">Perfil</button>
   <button data-vista="copia">Copia de seguridad</button>
@@ -380,6 +382,7 @@
 const perfil = () => localStorage.getItem("placard-perfil") || "hombre";
 function aplicarPerfil() {
   document.body.dataset.perfil = perfil();
+  document.getElementById("iconoApple").href = `iconos/${perfil()}-180.png`; document.getElementById("iconoWeb").href = `iconos/${perfil()}-192.png`;
   document.querySelectorAll("#perfil button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.perfil === perfil())));
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", perfil() === "mujer" ? "#ffe3f1" : "#f0ffd9");
 }
@@ -582,7 +585,7 @@ async function probarAuto() {
 }
 document.getElementById("probarIA").onclick = () => { irA("probar", "Probármelo con IA"); probarAuto(); };
 document.getElementById("reintentarIA").onclick = probarAuto;
-document.getElementById("volverIA").onclick = () => irA("app", "Placard");
+document.getElementById("volverIA").onclick = () => irA("app", "Vestite");
 // Guardar el look probado con IA en favoritos, con la foto generada
 document.getElementById("favIA").onclick = async () => {
   const sel = seleccion(), prendas = {};
@@ -676,7 +679,7 @@ function pintarOutfits() {
         indice[claveIdx(slot)] = i >= 0 ? i : 0;
         filas[slot.id].querySelectorAll(".switch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.grupo === grupoDe(slot))));
       }
-      guardarIndice(); irA("app", "Placard"); pintarCollage();
+      guardarIndice(); irA("app", "Vestite"); pintarCollage();
     };
     cont.appendChild(t);
   }
@@ -722,7 +725,7 @@ function irA(vista, titulo) {
   const enInicio = vista === "app" || vista === "outfits";
   document.getElementById("pestanas").hidden = !enInicio;
   if (enInicio) {
-    document.getElementById("tituloVista").textContent = "Placard";
+    document.getElementById("tituloVista").textContent = "Vestite";
     document.querySelectorAll("#pestanas button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === vista)));
     document.querySelector('#panel button[data-vista="app"]').setAttribute("aria-current", "page");
   }
@@ -730,7 +733,7 @@ function irA(vista, titulo) {
   cerrar();
 }
 document.querySelectorAll("#panel button").forEach(b => b.onclick = () => irA(b.dataset.vista, b.textContent));
-document.querySelectorAll("#pestanas button").forEach(b => b.onclick = () => irA(b.dataset.tab, "Placard"));
+document.querySelectorAll("#pestanas button").forEach(b => b.onclick = () => irA(b.dataset.tab, "Vestite"));
 
 // ---------- Medidas ----------
 // Medidas según el género (las claves comunes se comparten entre perfiles)
@@ -1120,7 +1123,7 @@ function ponerOutfit(o) {
     indice[claveIdx(slot)] = i >= 0 ? i : 0;
     filas[slot.id].querySelectorAll(".switch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.grupo === grupoDe(slot))));
   }
-  guardarIndice(); irA("app", "Placard"); pintarCollage();
+  guardarIndice(); irA("app", "Vestite"); pintarCollage();
 }
 // Tarjeta "Mis outfits" en Perfil, con filtros por estilo
 let filtroOutfit = "Todos";
