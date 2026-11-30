@@ -93,6 +93,18 @@
   .tarjeta { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 6px; position: relative; text-align: center; }
   .tarjeta img { width: 100%; aspect-ratio: 1; object-fit: contain; }
   .tarjeta span { display: block; font-size: 11px; color: #444; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tarjeta .nom { font-size: 12px; font-weight: 700; color: var(--texto); margin-top: 4px; }
+  .tarjeta small { display: block; font-size: 10.5px; color: #889; }
+  .mas-btn { margin-left: auto; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--sec); color: #fff; font-size: 26px; line-height: 1; font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+  .mas-btn[hidden] { display: none; }
+  #misprendas .chips.filtros { margin-bottom: 8px; }
+  .fila-colores { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .fila-colores[hidden] { display: none; }
+  .puntos.chicos { flex: 1; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; align-items: center; padding: 3px; }
+  .puntos.chicos button { width: 22px; height: 22px; flex: none; }
+  .puntos.chicos .todos { width: auto; height: auto; padding: 3px 9px; border-radius: 12px; background: #fff; color: var(--texto); font-size: 12px; font-weight: 600; box-shadow: 0 0 0 1.5px #c8d3ea; border: 0; }
+  .puntos.chicos .todos[aria-pressed="true"] { background: var(--sec); color: #fff; box-shadow: none; }
+  #ordenPrendas { flex: none; border: 1.5px solid #c8d3ea; border-radius: 12px; padding: 4px 6px; font-size: 12px; background: #fff; color: var(--texto); }
   .tarjeta .x { position: absolute; top: 2px; right: 2px; border: 0; background: rgba(255,255,255,.8); border-radius: 50%;
                 width: 24px; height: 24px; color: #666; font-size: 14px; }
   .tarjeta .confirmar { position: absolute; inset: 0; background: rgba(255,255,255,.95); border-radius: 8px; display: flex;
@@ -171,6 +183,8 @@
   .pill.fuerte { background: var(--sec); border-color: var(--sec); color: #fff; }
   .pill.alerta { background: #fff4e0; border-color: #f0b44c; color: #7a4a00; }
   .pill[hidden] { display: none; }
+  .nota-sugerencia { margin: 4px 12px 0; background: #fff; border-radius: 14px; padding: 8px 12px; font-size: 13px; color: var(--texto); box-shadow: 0 2px 8px rgba(0,0,0,.08); border-left: 4px solid var(--sec); }
+  .nota-sugerencia[hidden] { display: none; }
   .banner { display: flex; align-items: center; gap: 8px; margin: 4px 12px; padding: 8px 10px; background: #fff4e0; color: #7a4a00; border-radius: 12px; font-size: 12.5px; }
   .banner[hidden] { display: none; }
   .banner button { border: 0; background: var(--pri); color: #fff; border-radius: 14px; padding: 5px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
@@ -233,6 +247,7 @@
 <div class="top">
   <button class="menu-btn" id="abrirMenu" aria-label="Abrir menú">&#9776;</button>
   <h1 id="tituloVista">Placard</h1>
+  <button class="mas-btn" id="btnAgregar" aria-label="Agregar prenda" hidden>+</button>
 </div>
 <div class="pestanas" id="pestanas">
   <button data-tab="app" aria-selected="true">Armar</button>
@@ -248,7 +263,9 @@
 <main id="app" class="vista"></main>
 <div id="hoja" class="hoja" hidden><div class="hoja-velo"></div><div class="hoja-panel" id="hojaPanel"></div></div>
 <section id="misprendas" class="vista" hidden>
-  <button class="guardar" id="btnAgregar">+ Agregar prenda</button>
+  <div class="chips filtros" id="filtroZona"></div>
+  <div class="fila-colores"><div class="puntos chicos" id="filtroColor"></div>
+    <select id="ordenPrendas" aria-label="Ordenar"><option value="mas">Más usadas</option><option value="menos">Menos usadas</option><option value="nuevas">Más nuevas</option></select></div>
   <div id="listaPrendas"></div>
 </section>
 <section id="agregar" class="vista" hidden>
@@ -390,8 +407,9 @@ const guardar = () => localStorage.setItem("placard-estado", JSON.stringify(esta
 
 const app = document.getElementById("app");
 app.innerHTML = `<div class="banner" id="bannerCopia" hidden><span>Hace rato que no hacés una copia de seguridad de tus prendas.</span><button id="irCopia">Hacer copia</button><button class="cerrar" id="cerrarBanner" aria-label="Cerrar">&times;</button></div>
+  <div class="nota-sugerencia" id="notaSugerencia" hidden></div>
   <div id="collage"></div>
-  <div class="barra-info"><button class="pill" id="clima">☀ Ver clima</button><button class="pill alerta" id="choque" hidden>⚠ Colores que chocan</button><button class="pill fuerte" id="sugerir">✨ Sugerime</button></div>
+  <div class="barra-info"><button class="pill alerta" id="choque" hidden>⚠ Colores que chocan</button><button class="pill fuerte" id="sugerir">✨ Sugerime</button></div>
   <div class="acciones"><button id="guardarOutfit" class="probar">Guardar look</button>
   <button id="probarIA" class="probar">Probármelo con IA</button></div>`;
 
@@ -644,6 +662,7 @@ function irA(vista, titulo) {
     x.dataset.vista === vista ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"));
   document.getElementById("tituloVista").textContent = titulo;
   if (vista === "misprendas") pintarLista();
+  document.getElementById("btnAgregar").hidden = vista !== "misprendas";
   if (vista === "app") pintarCollage();
   const enInicio = vista === "app" || vista === "outfits";
   document.getElementById("pestanas").hidden = !enInicio;
@@ -760,36 +779,60 @@ async function recargarPropias() {
 recargarPropias();
 const NOMBRE_SLOT = { cabeza: "Cabeza", torso: "Torso", piernas: "Piernas", calzado: "Calzado" };
 const NOMBRE_GRUPO = { remeras: "remeras", abrigos: "abrigos", verano: "verano", invierno: "invierno" };
+// Mis prendas: grilla con filtros por zona y color, orden por uso
+let filtroZona = "todo", filtroColor = null;
 async function pintarLista() {
   await recargarPropias();
-  const cont = document.getElementById("listaPrendas");
-  if (!PROPIAS.length) { cont.innerHTML = `<p class="vacio">Todavía no cargaste prendas.</p>`; return; }
-  cont.innerHTML = "";
-  for (const slot of SLOTS) {
-    const grupos = slot.grupos ? slot.grupos.map(g => g[0]) : [null];
-    for (const g of grupos) {
-      const lista = PROPIAS.filter(p => p.slot === slot.id && p.grupo === g);
-      if (!lista.length) continue;
-      const h = document.createElement("h3");
-      h.textContent = NOMBRE_SLOT[slot.id] + (g ? " · " + NOMBRE_GRUPO[g] : "") + ` (${lista.length})`;
-      const grilla = document.createElement("div"); grilla.className = "grilla";
-      for (const p of lista) {
-        const t = document.createElement("div"); t.className = "tarjeta";
-        t.innerHTML = `<img src="${urlDe(p)}" alt=""><span></span><button class="x" aria-label="Borrar">&times;</button>`;
-        t.querySelector("span").textContent = p.nombre;
-        t.querySelector(".x").onclick = () => {
-          const c = document.createElement("div"); c.className = "confirmar";
-          c.innerHTML = `¿Borrar?<div><button class="si">Sí</button> <button class="no">No</button></div>`;
-          c.querySelector(".no").onclick = () => c.remove();
-          c.querySelector(".si").onclick = async () => { await (await modP).borrar(p.id); pintarLista(); };
-          t.appendChild(c);
-        };
-        grilla.appendChild(t);
-      }
-      cont.append(h, grilla);
-    }
+  const cont = document.getElementById("listaPrendas"), fz = document.getElementById("filtroZona"), fc = document.getElementById("filtroColor");
+  const hay = PROPIAS.length > 0;
+  fz.hidden = !hay; fc.parentElement.hidden = !hay;
+  if (!hay) { cont.innerHTML = `<p class="vacio">Todavía no cargaste prendas. Tocá + arriba a la derecha.</p>`; return; }
+  // Zonas
+  fz.innerHTML = "";
+  for (const [id, nom] of [["todo", "Todo"], ...SLOTS.map(sl => [sl.id, NOMBRE_SLOT[sl.id]])]) {
+    if (id !== "todo" && !PROPIAS.some(p => p.slot === id)) continue;
+    const b = document.createElement("button"); b.type = "button"; b.textContent = nom;
+    b.setAttribute("aria-pressed", String(filtroZona === id));
+    b.onclick = () => { filtroZona = id; pintarLista(); };
+    fz.appendChild(b);
   }
+  // Colores presentes (agrupados si se parecen)
+  const grupos = [];
+  for (const p of PROPIAS) if (p.color && !grupos.some(g => distColor(g, p.color) < 60)) grupos.push(p.color);
+  if (filtroColor && !grupos.includes(filtroColor)) filtroColor = null;
+  fc.innerHTML = "";
+  const todos = document.createElement("button"); todos.type = "button"; todos.className = "todos"; todos.textContent = "Todos";
+  todos.setAttribute("aria-pressed", String(!filtroColor)); todos.onclick = () => { filtroColor = null; pintarLista(); };
+  fc.appendChild(todos);
+  for (const g of grupos.slice(0, 10)) {
+    const b = document.createElement("button"); b.type = "button"; b.style.background = g; b.setAttribute("aria-label", "Color");
+    b.setAttribute("aria-pressed", String(filtroColor === g)); b.onclick = () => { filtroColor = filtroColor === g ? null : g; pintarLista(); };
+    fc.appendChild(b);
+  }
+  // Lista
+  const orden = document.getElementById("ordenPrendas").value;
+  const lista = PROPIAS.filter(p => (filtroZona === "todo" || p.slot === filtroZona) && (!filtroColor || (p.color && distColor(p.color, filtroColor) < 60)))
+    .sort((a, b) => orden === "nuevas" ? b.creada - a.creada : orden === "menos" ? vecesUsada(a.id) - vecesUsada(b.id) : vecesUsada(b.id) - vecesUsada(a.id));
+  cont.innerHTML = "";
+  const grilla = document.createElement("div"); grilla.className = "grilla";
+  if (!lista.length) grilla.innerHTML = `<p class="vacio" style="grid-column:1/-1">No hay prendas con ese filtro.</p>`;
+  for (const p of lista) {
+    const t = document.createElement("div"); t.className = "tarjeta";
+    const n = vecesUsada(p.id);
+    t.innerHTML = `<img src="${urlDe(p)}" alt=""><span class="nom"></span><small>${n ? n + (n === 1 ? " uso" : " usos") : "Sin usar"}</small><button class="x" aria-label="Borrar">&times;</button>`;
+    t.querySelector(".nom").textContent = p.nombre;
+    t.querySelector(".x").onclick = () => {
+      const c = document.createElement("div"); c.className = "confirmar";
+      c.innerHTML = `¿Borrar?<div><button class="si">Sí</button> <button class="no">No</button></div>`;
+      c.querySelector(".no").onclick = () => c.remove();
+      c.querySelector(".si").onclick = async () => { await (await modP).borrar(p.id); pintarLista(); };
+      t.appendChild(c);
+    };
+    grilla.appendChild(t);
+  }
+  cont.appendChild(grilla);
 }
+document.getElementById("ordenPrendas").onchange = pintarLista;
 
 // Asistente para agregar una prenda
 const nueva = {};
@@ -961,7 +1004,7 @@ function hojaEstiloNuevo(o) {
   const fin = conEstilo => {
     o.estilos = conEstilo ? [...elegidos] : []; o.fav = conEstilo ? fav : false;
     outfits.unshift(o); guardarOutfits(); cerrarHoja(); pintarOutfitsPerfil();
-    aviso("Outfit guardado");
+    aviso("Look guardado");
   };
   document.getElementById("hojaSaltear").onclick = () => fin(false);
   document.getElementById("hojaOk").onclick = () => fin(true);
@@ -1079,7 +1122,7 @@ const distColor = (a, b) => { const x = parseInt(a.slice(1), 16), y = parseInt(b
 let clima = JSON.parse(localStorage.getItem("placard-clima") || "null");
 const CODIGOS = c => c >= 95 ? "⛈" : c >= 71 && c <= 77 ? "❄" : c >= 51 ? "🌧" : c >= 3 ? "☁" : c >= 1 ? "⛅" : "☀";
 function pintarClima() {
-  const b = document.getElementById("clima"); if (!b) return;
+  const b = document.getElementById("clima"); if (!b) return; // (el clima ahora se muestra en la nota de Sugerime)
   b.textContent = clima ? `${CODIGOS(clima.codigo)} ${Math.round(clima.min)}° / ${Math.round(clima.max)}°` : "☀ Ver clima";
 }
 async function traerClima(preguntar) {
@@ -1100,17 +1143,13 @@ async function traerClima(preguntar) {
     return clima;
   } catch (e) { return clima; }
 }
-document.getElementById("clima").onclick = async () => {
-  const c = await traerClima(true);
-  if (c) aviso(`Hoy: mínima ${Math.round(c.min)}°, máxima ${Math.round(c.max)}°. ${c.max >= 24 ? "Día de verano." : c.max < 17 ? "Hace frío: abrigo." : "Templado."}`);
-};
 pintarClima(); traerClima(false);
 
 // ---------- Sugerime un outfit ----------
 // Sugerime: parte de tus outfits favoritos, tus estilos, tus colores y tu placard; el clima pesa poco.
 document.getElementById("sugerir").onclick = async () => {
   if (!PROPIAS.length) { aviso("Cargá algunas prendas tuyas y te sugiero combinaciones."); return; }
-  const c = await traerClima(false);
+  const c = await traerClima(true);
   const misEstilos = new Set(JSON.parse(localStorage.getItem("placard-estilos") || "[]"));
   const fav = COLORES_FAV_HEX(), hace = d => Date.now() - d * 864e5;
   // Afinidad de cada prenda y de cada par, según los outfits guardados.
@@ -1167,7 +1206,16 @@ document.getElementById("sugerir").onclick = async () => {
   if (est) razones.push(`tu estilo ${est}`);
   if (!razones.length && reales.some(p => p.color && fav.some(f => distColor(f, p.color) < 70))) razones.push("tus colores preferidos");
   window.razonSugerencia = { clima: c, razones };
-  aviso((c ? `${Math.round(c.max)}° hoy · ` : "") + (razones.length ? "Con " + razones.join(" y ") : "Una combinación nueva con tu placard"));
+  const nota = document.getElementById("notaSugerencia");
+  const fresco = c ? (c.max >= 24 ? "algo fresco" : c.max < 17 ? "algo abrigado" : "algo cómodo") : null;
+  nota.innerHTML = c ? `<span class="ic"></span> <b></b> · <span class="tx"></span>` : `<span class="ic">✨</span> <span class="tx"></span>`;
+  if (c) { nota.querySelector(".ic").textContent = CODIGOS(c.codigo); nota.querySelector("b").textContent = `${Math.round(c.max)}° hoy`; }
+  nota.querySelector(".tx").textContent = c
+    ? capital(fresco) + (razones.length ? " con " + razones.join(" y ") + "." : " con tu placard.")
+    : (razones.length ? "Con " + razones.join(" y ") + "." : "Una combinación nueva con tu placard.");
+  nota.hidden = false;
+  clearTimeout(window.tNota); window.tNota = setTimeout(() => nota.hidden = true, 7000);
+  nota.onclick = () => nota.hidden = true;
 };
 
 // ---------- Compartir un outfit como imagen ----------
