@@ -50,6 +50,38 @@
   .chips-temp button { padding: 7px 12px; border-radius: 16px; border: 1.5px solid #c8d3ea; background: #fff; font: inherit; font-size: 14px; color: var(--texto); }
   .chips-temp button[aria-pressed="true"] { background: var(--pri); border-color: var(--pri); color: #fff; }
   .tarjeta { cursor: pointer; }
+  .prestada-fila { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 8px; font-weight: 600; }
+  .interruptor { width: 46px; height: 28px; border-radius: 14px; border: 0; background: #d5dbe8; position: relative; }
+  .interruptor::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .interruptor[aria-pressed="true"] { background: var(--sec); } .interruptor[aria-pressed="true"]::after { left: 21px; }
+  #hojaAQuien { width: 100%; padding: 9px 10px; border: 1.5px solid #c8d3ea; border-radius: 12px; font: inherit; margin-bottom: 4px; }
+  #hojaAQuien[hidden] { display: none; }
+  .tarjeta { position: relative; } .tarjeta.prestada img { opacity: .35; }
+  .etiqueta-prestada { position: absolute; top: 6px; left: 6px; background: #ffcf3a; color: #1c2a4a; border-radius: 9px; padding: 1px 7px; font-size: 11px; font-weight: 700; max-width: 80%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item.prestada img { opacity: .4; }
+  .cal-mes::first-letter { text-transform: uppercase; } .cal-mes { font-size: 15px; margin: 14px 0 8px; color: #5a6888; }
+  .cal-look { display: flex; align-items: center; gap: 14px; width: 100%; background: #fff; border: 0; border-radius: 16px; padding: 12px; margin-bottom: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.05); font: inherit; color: var(--texto); text-align: left; }
+  .cal-fig { width: 96px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .cal-fig img { max-width: 100%; object-fit: contain; filter: drop-shadow(2px 4px 3px rgba(28,42,74,.25)); }
+  .cal-fig .i-cabeza { max-height: 28px; } .cal-fig .i-torso { max-height: 72px; } .cal-fig .i-piernas { max-height: 80px; } .cal-fig .i-calzado { max-height: 26px; }
+  .cal-txt b { display: block; font-size: 16px; } .cal-txt b::first-letter { text-transform: uppercase; } .cal-txt small { color: #5a6888; }
+  .est-numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .est-numeros .pcard b { display: block; font-size: 28px; } .est-numeros .pcard span { font-size: 13px; color: #5a6888; }
+  .est-fila { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #eef1f8; }
+  .est-barra { height: 12px; margin: 7px 0; } .est-barra i { display: block; height: 100%; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+  .est-lista { color: #4a5878; }
+  .valija-form { display: flex; flex-direction: column; gap: 10px; }
+  .valija-form label { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+  .valija-form input { width: 70px; padding: 8px; border: 1.5px solid #c8d3ea; border-radius: 10px; font: inherit; text-align: center; }
+  .valija-form .pri { border: 0; border-radius: 18px; padding: 11px; background: var(--pri); color: #fff; font: inherit; font-weight: 700; }
+  .val-item { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid #eef1f8; }
+  .val-item input { width: 22px; height: 22px; accent-color: var(--pri); }
+  .val-item img { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(1px 2px 2px rgba(28,42,74,.25)); }
+  .val-item.listo span { text-decoration: line-through; color: #8a96b0; }
+  .val-looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+  .val-dia { background: var(--f2); border-radius: 12px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+  .val-dia small { font-weight: 700; font-size: 11px; }
+  .val-dia img { max-width: 90%; object-fit: contain; } .val-dia .i-cabeza { max-height: 14px; } .val-dia .i-torso { max-height: 40px; } .val-dia .i-piernas { max-height: 44px; } .val-dia .i-calzado { max-height: 14px; }
   .tarjeta img.real { filter: drop-shadow(3px 5px 4px rgba(28,42,74,.25)); }
   .rotulo { flex: none; font-size: 11px; font-weight: 600; color: var(--texto); background: rgba(255,255,255,.75); padding: 1px 8px; border-radius: 10px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ph { width: 55%; height: 80%; max-height: 100%; background: #e2e2e2; border-radius: 10px; display: flex; align-items: center;
@@ -96,7 +128,7 @@
                   padding: 14px 20px; font-size: 16px; color: #333; }
   .panel button[aria-current="page"] { background: #eee; font-weight: 600; }
   .vista[hidden] { display: none !important; }
-  #medidas, #perfilVista { flex: 1; overflow-y: auto; padding: 4px 16px 24px; }
+  #medidas, #perfilVista, #calendario, #estadisticas, #valija { flex: 1; overflow-y: auto; padding: 4px 16px 24px; }
   #medidas p, #perfilVista p { font-size: 13px; color: #666; margin-bottom: 12px; }
   .campo { display: flex; align-items: center; justify-content: space-between; background: #fff;
            border: 1px solid #ddd; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
@@ -283,6 +315,9 @@
   <button data-vista="app" aria-current="page">Vestite</button>
   <button data-vista="misprendas">Mis prendas</button>
   <button data-vista="perfilVista">Perfil</button>
+  <button data-vista="valija">Valija</button>
+  <button data-vista="calendario">Calendario</button>
+  <button data-vista="estadisticas">Estadísticas</button>
   <button data-vista="copia">Copia de seguridad</button>
 </nav>
 <main id="app" class="vista"></main>
@@ -366,6 +401,16 @@
   <p class="nota">Recuperar agrega las prendas de la copia a las que ya tenés.</p>
   <p class="aviso" id="avisoCopia"></p>
 </section>
+<section id="valija" class="vista" hidden>
+  <div class="pcard valija-form"><label>🗓 Días <input type="number" id="valDias" min="1" max="21" value="4" inputmode="numeric"></label>
+    <div class="chips" id="valTemp"><button type="button" data-t="verano">☀️ Verano</button><button type="button" data-t="invierno">❄️ Invierno</button></div>
+    <button class="pri" id="valArmar">Armar valija</button></div>
+  <div id="valResultado"></div>
+</section>
+<section id="calendario" class="vista" hidden>
+  <div id="calGrilla"></div>
+</section>
+<section id="estadisticas" class="vista" hidden><div id="estCont"></div></section>
 <section id="perfilVista" class="vista" hidden>
   <div class="pcard">
     <div class="yo"><div class="avatar" id="avatar">?</div>
@@ -564,7 +609,8 @@ function pintarFila(slot) {
       d.classList.add("con-rotulo");
       if (esReal(it)) d.classList.add("real");
       d.innerHTML = `<img src="${urlDe(it)}" alt="">${esReal(it) ? '<span class="piso"></span>' : ""}<span class="rotulo"></span>`;
-      d.firstChild.alt = it.nombre; d.lastChild.textContent = it.nombre;
+      d.firstChild.alt = it.nombre; d.lastChild.textContent = it.prestada ? "🤝 " + it.nombre + " (prestada)" : it.nombre;
+      if (it.prestada) d.classList.add("prestada");
     }
     else if (ILUS && ILUS[it.base]) { d.innerHTML = `<div class="ilus">${ILUS[it.base]}</div>`; }
     else { d.innerHTML = `<div class="nada"></div>`; d.firstChild.textContent = it.nada ? "Sin nada" : it.nombre; }
@@ -947,10 +993,11 @@ async function pintarLista() {
   const grilla = document.createElement("div"); grilla.className = "grilla";
   if (!lista.length) grilla.innerHTML = `<p class="vacio" style="grid-column:1/-1">No hay prendas con ese filtro.</p>`;
   for (const p of lista) {
-    const t = document.createElement("div"); t.className = "tarjeta";
+    const t = document.createElement("div"); t.className = "tarjeta" + (p.prestada ? " prestada" : "");
     const n = vecesUsada(p.id);
     t.innerHTML = `<img src="${urlDe(p)}" alt=""${esReal(p) ? ' class="real"' : ""}><span class="nom"></span><small>${n ? n + (n === 1 ? " uso" : " usos") : "Sin usar"}</small><button class="x" aria-label="Borrar">&times;</button>`;
     t.querySelector(".nom").textContent = p.nombre;
+    if (p.prestada) { const e = document.createElement("span"); e.className = "etiqueta-prestada"; e.textContent = "🤝 " + (p.aQuien ? "Con " + p.aQuien : "Prestada"); t.appendChild(e); }
     t.onclick = e => { if (!e.target.closest(".x, .confirmar")) hojaTemporada(p); };
     t.querySelector(".x").onclick = () => {
       const c = document.createElement("div"); c.className = "confirmar";
@@ -971,11 +1018,19 @@ const nueva = {};
 function hojaTemporada(p) {
   hojaPanel.innerHTML = `<h3></h3><p class="sub">¿Para cuándo es? Así aparece cuando elegís esa temporada en el placard.</p>
     <div class="chips" id="hojaTemp"><button type="button" data-t="verano">☀️ Verano</button><button type="button" data-t="invierno">❄️ Invierno</button><button type="button" data-t="todo">🔁 Todo el año</button></div>
+    <div class="prestada-fila"><span>🤝 Está prestada</span><button type="button" class="interruptor" id="hojaPrestada" aria-label="Está prestada"></button></div>
+    <input type="text" id="hojaAQuien" maxlength="30" placeholder="¿A quién?" autocomplete="off">
     <div class="fila-btn"><button class="pri" id="hojaOk">Listo</button></div>`;
   hojaPanel.querySelector("h3").textContent = p.nombre;
+  const bp = document.getElementById("hojaPrestada"), aq = document.getElementById("hojaAQuien");
+  const pintaP = () => { bp.setAttribute("aria-pressed", String(!!p.prestada)); aq.hidden = !p.prestada; };
+  aq.value = p.aQuien || "";
+  bp.onclick = async () => { p.prestada = !p.prestada; p.noDisponible = p.prestada; pintaP(); if (p.prestada) aq.focus(); await (await modP).guardar(p); };
+  aq.onchange = async () => { p.aQuien = aq.value.trim(); await (await modP).guardar(p); };
+  pintaP();
   const pinta = () => hojaPanel.querySelectorAll("#hojaTemp button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === temporadaDe(p))));
   hojaPanel.querySelectorAll("#hojaTemp button").forEach(b => b.onclick = async () => { p.temporada = b.dataset.t; pinta(); await (await modP).guardar(p); });
-  document.getElementById("hojaOk").onclick = () => { cerrarHoja(); recargarPropias(); };
+  document.getElementById("hojaOk").onclick = async () => { p.aQuien = aq.value.trim(); await (await modP).guardar(p); cerrarHoja(); await recargarPropias(); pintarLista(); };
   pinta(); abrirHoja();
 }
 function pintarTempPrenda() { document.querySelectorAll("#tempPrenda button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === nueva.temporada))); }
@@ -1232,7 +1287,14 @@ function hojaOutfit(o) {
   const guardarCambios = () => { o.estilos = [...elegidos]; guardarOutfits(); pintarOutfitsPerfil(); };
   document.getElementById("hojaOk").onclick = () => { guardarCambios(); cerrarHoja(); };
   document.getElementById("hojaPoner").onclick = () => { guardarCambios(); cerrarHoja(); ponerOutfit(o); };
-  document.getElementById("hojaUse").onclick = () => { guardarCambios(); marcarUso(Object.values(o.prendas).filter(Boolean)); cerrarHoja(); aviso("Anotado: lo usaste hoy"); };
+  document.getElementById("hojaUse").onclick = () => {
+    guardarCambios();
+    // ¿Ya lo usaste esta semana (sin contar hoy)?
+    const hoy = new Date().toDateString(), semana = Date.now() - 7 * 864e5;
+    const antes = usosDe(o).filter(f => f > semana && new Date(f).toDateString() !== hoy).pop();
+    marcarUso(Object.values(o.prendas).filter(Boolean), o.id); cerrarHoja();
+    aviso(antes ? `Anotado. Ojo: ya lo usaste el ${new Date(antes).toLocaleDateString("es-AR", { weekday: "long" })}` : "Anotado: lo usaste hoy");
+  };
   document.getElementById("hojaCompartir").onclick = () => { guardarCambios(); compartirOutfit(o); };
   const bb = document.getElementById("hojaBorrar");
   bb.onclick = () => {
@@ -1281,14 +1343,132 @@ function pintarOutfitsPerfil() {
   }
 }
 const irAOriginal = irA;
-irA = function (vista, titulo) { irAOriginal(vista, titulo); if (vista === "perfilVista") recargarPropias().then(pintarOutfitsPerfil); };
+irA = function (vista, titulo) {
+  irAOriginal(vista, titulo);
+  if (vista === "perfilVista") recargarPropias().then(pintarOutfitsPerfil);
+  if (vista === "calendario") recargarPropias().then(pintarCalendario);
+  if (vista === "valija") recargarPropias().then(pintarValija);
+  if (vista === "estadisticas") recargarPropias().then(pintarEstadisticas);
+};
+
+// ---------- Calendario: los looks que usaste, completos, con el día ----------
+function pintarCalendario() {
+  const g = document.getElementById("calGrilla");
+  const porId = Object.fromEntries(PROPIAS.map(p => [p.id, p]));
+  const entradas = [];
+  for (const u of [...usos].sort((x, y) => y.fecha - x.fecha))
+    for (const id of u.outfits || []) { const o = outfits.find(x => x.id === id); if (o) entradas.push([u.fecha, o]); }
+  g.innerHTML = entradas.length ? "" : `<p class="vacio">Todavía no anotaste ningún look. En Perfil, tocá un look guardado (o uno creado con IA) y después "Lo usé hoy".</p>`;
+  let mesActual = "";
+  for (const [fecha, o] of entradas) {
+    const d = new Date(fecha), mes = d.toLocaleDateString("es-AR", { month: "long", year: "numeric" });
+    if (mes !== mesActual) { mesActual = mes; const h = document.createElement("h3"); h.className = "cal-mes"; h.textContent = mes; g.appendChild(h); }
+    const c = document.createElement("button"); c.className = "cal-look";
+    const fig = document.createElement("div"); fig.className = "cal-fig";
+    for (const z of ["cabeza", "torso", "piernas", "calzado"]) {
+      const p = porId[o.prendas[z]]; if (!p) continue;
+      const im = new Image(); im.src = urlDe(p); im.alt = p.nombre; im.className = "i-" + z; fig.appendChild(im);
+    }
+    const txt = document.createElement("div"); txt.className = "cal-txt";
+    txt.innerHTML = `<b></b><small></small>`;
+    txt.firstChild.textContent = "Lo usaste el " + d.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
+    const est = (o.estilos || []).join(" · "); txt.lastChild.textContent = (o.fav ? "♥ " : "") + (est || "Sin estilo");
+    c.append(fig, txt); c.onclick = () => hojaOutfit(o);
+    g.appendChild(c);
+  }
+}
+// ---------- Valija: looks para cada día con pocas prendas y lista para tildar ----------
+let valija = JSON.parse(localStorage.getItem("placard-valija") || "null");
+let valTemp = null;
+const guardarValija = () => localStorage.setItem("placard-valija", JSON.stringify(valija));
+function armarValija(dias, temp) {
+  const ok = p => !p.prestada && (temporadaDe(p) === "todo" || temporadaDe(p) === temp);
+  const fav = new Set(outfits.filter(o => o.fav).flatMap(o => Object.values(o.prendas)));
+  const orden = (a, b) => (fav.has(b.id) - fav.has(a.id)) || (vecesUsada(b.id) - vecesUsada(a.id));
+  const de = z => PROPIAS.filter(p => p.slot === z && ok(p) && p.tipo !== "vestido").sort(orden);
+  const cuantos = { torso: Math.min(dias, Math.max(2, Math.ceil(dias * 0.75))), piernas: Math.max(1, Math.ceil(dias / 2.5)), calzado: dias > 5 ? 2 : 1, cabeza: 1 };
+  const elegidas = {};
+  for (const z of ["torso", "piernas", "calzado", "cabeza"]) elegidas[z] = de(z).slice(0, cuantos[z]);
+  const looks = [];
+  for (let d = 0; d < dias; d++) {
+    const t = elegidas.torso[d % (elegidas.torso.length || 1)];
+    // pantalón que no choque con la remera de ese día
+    const ps = elegidas.piernas, rot = ps.map((_, k) => ps[(d + k) % ps.length]);
+    const pi = rot.find(p => !(t && p.color && t.color && chocan(p.color, t.color))) || rot[0];
+    looks.push({ torso: t?.id || null, piernas: pi?.id || null, calzado: elegidas.calzado[d % (elegidas.calzado.length || 1)]?.id || null, cabeza: d % 2 && elegidas.cabeza[0] ? elegidas.cabeza[0].id : null });
+  }
+  const ids = Object.values(elegidas).flat().map(p => p.id);
+  valija = { dias, temp, prendas: ids, looks, listo: {} }; guardarValija();
+}
+function pintarValija() {
+  valTemp ||= valija?.temp || temporada();
+  document.querySelectorAll("#valTemp button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === valTemp)));
+  if (valija) document.getElementById("valDias").value = valija.dias;
+  const r = document.getElementById("valResultado"), porId = Object.fromEntries(PROPIAS.map(p => [p.id, p]));
+  if (!valija) { r.innerHTML = `<p class="vacio">Elegí cuántos días viajás y la temporada, y te armo qué llevar.</p>`; return; }
+  const prendas = valija.prendas.map(id => porId[id]).filter(Boolean);
+  if (!prendas.length) { r.innerHTML = `<p class="vacio">No tenés prendas cargadas de esa temporada.</p>`; return; }
+  const n = prendas.filter(p => valija.listo[p.id]).length;
+  r.innerHTML = `<div class="pcard"><h3>Qué llevar · ${n} de ${prendas.length} en la valija</h3><div id="valLista"></div></div>
+    <div class="pcard"><h3>Un look para cada día</h3><div class="val-looks" id="valLooks"></div></div>`;
+  const lista = document.getElementById("valLista");
+  for (const p of prendas) {
+    const f = document.createElement("label"); f.className = "val-item" + (valija.listo[p.id] ? " listo" : "");
+    f.innerHTML = `<input type="checkbox" ${valija.listo[p.id] ? "checked" : ""}><img alt=""><span></span>`;
+    f.querySelector("img").src = urlDe(p); f.querySelector("span").textContent = p.nombre;
+    f.querySelector("input").onchange = e => { valija.listo[p.id] = e.target.checked; guardarValija(); pintarValija(); };
+    lista.appendChild(f);
+  }
+  const lk = document.getElementById("valLooks");
+  valija.looks.forEach((l, i) => {
+    const c = document.createElement("div"); c.className = "val-dia"; c.innerHTML = `<small>Día ${i + 1}</small>`;
+    for (const z of ["cabeza", "torso", "piernas", "calzado"]) { const p = porId[l[z]]; if (!p) continue; const im = new Image(); im.src = urlDe(p); im.alt = p.nombre; im.className = "i-" + z; c.appendChild(im); }
+    lk.appendChild(c);
+  });
+}
+document.querySelectorAll("#valTemp button").forEach(b => b.onclick = () => { valTemp = b.dataset.t; pintarValija(); });
+document.getElementById("valArmar").onclick = () => {
+  const d = Math.max(1, Math.min(21, +document.getElementById("valDias").value || 1));
+  armarValija(d, valTemp || temporada()); pintarValija();
+};
+
+// ---------- Estadísticas de uso ----------
+function pintarEstadisticas() {
+  const cont = document.getElementById("estCont");
+  if (!PROPIAS.length) { cont.innerHTML = `<p class="vacio">Cargá prendas y marcá "Lo usé hoy" en tus looks para ver tus estadísticas.</p>`; return; }
+  const dias = usos.length, usadas = PROPIAS.map(p => [p, vecesUsada(p.id)]).sort((a, b) => b[1] - a[1]);
+  const sinUsar = usadas.filter(([, n]) => !n).map(([p]) => p);
+  const hace2m = Date.now() - 60 * 864e5, olvidadas = usadas.filter(([p, n]) => n && ultimoUso(p.id) < hace2m).map(([p]) => p);
+  // colores: agrupo parecidos y sumo usos (o 1 por prenda si todavía no hay usos)
+  const grupos = [];
+  for (const [p, n] of usadas) if (p.color) {
+    const g = grupos.find(g => distColor(g.color, p.color) < 60);
+    if (g) g.n += n || 0.2; else grupos.push({ color: p.color, n: n || 0.2 });
+  }
+  grupos.sort((a, b) => b.n - a.n); const max = grupos[0]?.n || 1;
+  const medalla = ["🥇", "🥈", "🥉"];
+  cont.innerHTML = `<div class="est-numeros"><div class="pcard"><b>${dias}</b><span>días con look anotado</span></div><div class="pcard"><b>${sinUsar.length}</b><span>prendas sin usar</span></div></div>
+    <div class="pcard"><h3>Más usadas</h3><div id="estTop"></div></div>
+    <div class="pcard"><h3>Tus colores</h3><div id="estColores"></div></div>
+    <div class="pcard"><h3>Hace más de 2 meses que no usás</h3><p class="est-lista" id="estOlvidadas"></p></div>
+    <div class="pcard"><h3>Nunca las usaste</h3><p class="est-lista" id="estNunca"></p></div>`;
+  const top = document.getElementById("estTop");
+  const conUso = usadas.filter(([, n]) => n).slice(0, 3);
+  if (!conUso.length) top.innerHTML = `<p class="nota">Todavía no marcaste ningún look como usado.</p>`;
+  conUso.forEach(([p, n], i) => { const r = document.createElement("div"); r.className = "est-fila"; r.innerHTML = `<span></span><b>${n}</b>`; r.firstChild.textContent = medalla[i] + " " + p.nombre; top.appendChild(r); });
+  const col = document.getElementById("estColores");
+  for (const g of grupos.slice(0, 6)) { const r = document.createElement("div"); r.className = "est-barra"; r.innerHTML = `<i style="width:${Math.max(8, g.n / max * 100)}%;background:${g.color}"></i>`; col.appendChild(r); }
+  document.getElementById("estOlvidadas").textContent = olvidadas.map(p => p.nombre).join(" · ") || "Ninguna, ¡bien!";
+  document.getElementById("estNunca").textContent = sinUsar.map(p => p.nombre).join(" · ") || "Ninguna, ¡usás todo!";
+}
 
 // ---------- "Lo usé hoy" ----------
 const usos = JSON.parse(localStorage.getItem("placard-usos") || "[]"); // [{fecha, prendas:[ids]}]
-function marcarUso(ids) {
+function marcarUso(ids, outfitId) {
   const hoy = new Date().toDateString();
   const ya = usos.find(u => new Date(u.fecha).toDateString() === hoy);
-  if (ya) ya.prendas = [...new Set([...ya.prendas, ...ids])]; else usos.push({ fecha: Date.now(), prendas: ids });
+  if (ya) { ya.prendas = [...new Set([...ya.prendas, ...ids])]; if (outfitId) ya.outfits = [...new Set([...(ya.outfits || []), outfitId])]; }
+  else usos.push({ fecha: Date.now(), prendas: ids, outfits: outfitId ? [outfitId] : [] });
   localStorage.setItem("placard-usos", JSON.stringify(usos.slice(-400)));
 }
 const usosDe = o => { const ids = Object.values(o.prendas).filter(Boolean); return usos.filter(u => ids.every(id => u.prendas.includes(id))).map(u => u.fecha); };
