@@ -175,6 +175,10 @@
   .tarjeta span { display: block; font-size: 11px; color: #444; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tarjeta .nom { font-size: 12px; font-weight: 700; color: var(--texto); margin-top: 4px; }
   .tarjeta small { display: block; font-size: 10.5px; color: #889; }
+  #listaPrendas .grilla { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  #listaPrendas .tarjeta { min-width: 0; }
+  .cuadro { aspect-ratio: 1; border-radius: 10px; background: #f1f3f7; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .tarjeta .cuadro img { width: 86%; height: 86%; aspect-ratio: auto; object-fit: contain; }
   .mas-btn { margin-left: auto; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--sec); color: #fff; font-size: 26px; line-height: 1; font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
   .mas-btn[hidden] { display: none; }
   #misprendas .chips.filtros { margin-bottom: 8px; }
@@ -547,6 +551,26 @@ const transparencia = c => { const d = c.getContext("2d").getImageData(0, 0, c.w
 const urlDe = p => {
   if (!URLS.has(p.id)) URLS.set(p.id, esReal(p) ? URL.createObjectURL(p.frente) : p.forma ? URL.createObjectURL(p.forma) : p.color && DIB ? svgUrl(dibujoDe(p)) : URL.createObjectURL(p.frente));
   return URLS.get(p.id);
+};
+// Recorta el margen transparente sobrante para que la prenda llene el cuadro
+const URLS_SM = new Map();
+const urlSinMargen = async p => {
+  if (URLS_SM.has(p.id)) return URLS_SM.get(p.id);
+  const url = urlDe(p);
+  if (!esReal(p)) return url;
+  try {
+    const bmp = await createImageBitmap(p.frente), esc = Math.min(1, 600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas"); c.width = Math.round(bmp.width * esc); c.height = Math.round(bmp.height * esc);
+    const x = c.getContext("2d"); x.drawImage(bmp, 0, 0, c.width, c.height);
+    const d = x.getImageData(0, 0, c.width, c.height).data;
+    let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < c.height; y++) for (let i = 0; i < c.width; i++) if (d[(y * c.width + i) * 4 + 3] > 20) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return url;
+    const r = document.createElement("canvas"); r.width = x1 - x0 + 1; r.height = y1 - y0 + 1;
+    r.getContext("2d").drawImage(c, -x0, -y0);
+    const u = URL.createObjectURL(await new Promise(ok => r.toBlob(ok, "image/png")));
+    URLS_SM.set(p.id, u); return u;
+  } catch (e) { return url; }
 };
 const itemsDe = slot => {
   const f = p => p.slot === slot.id && enTemporada(p);
@@ -1019,7 +1043,7 @@ async function recargarPropias() {
     await m.guardar(p);
   }
   for (const u of URLS.values()) URL.revokeObjectURL(u);
-  URLS.clear();
+  URLS.clear(); for (const u of URLS_SM.values()) URL.revokeObjectURL(u); URLS_SM.clear();
   pintarCollage();
 }
 recargarPropias();
@@ -1066,8 +1090,9 @@ async function pintarLista() {
   for (const p of lista) {
     const t = document.createElement("div"); t.className = "tarjeta" + (p.prestada ? " prestada" : "");
     const n = vecesUsada(p.id);
-    t.innerHTML = `<img src="${urlDe(p)}" alt=""${esReal(p) ? ' class="real"' : ""}><span class="nom"></span><small>${n ? n + (n === 1 ? " uso" : " usos") : "Sin usar"}</small><button class="x" aria-label="Borrar">&times;</button>`;
+    t.innerHTML = `<div class="cuadro"><img src="${URLS_SM.get(p.id) || urlDe(p)}" alt=""${esReal(p) ? ' class="real"' : ""}></div><span class="nom"></span><small>${n ? n + (n === 1 ? " uso" : " usos") : "Sin usar"}</small><button class="x" aria-label="Borrar">&times;</button>`;
     t.querySelector(".nom").textContent = p.nombre;
+    if (esReal(p) && !URLS_SM.has(p.id)) urlSinMargen(p).then(u => { t.querySelector(".cuadro img").src = u; });
     if (p.prestada) { const e = document.createElement("span"); e.className = "etiqueta-prestada"; e.textContent = "🤝 " + (p.aQuien ? "Con " + p.aQuien : "Prestada"); t.appendChild(e); }
     t.onclick = e => { if (!e.target.closest(".x, .confirmar")) hojaTemporada(p); };
     t.querySelector(".x").onclick = () => {
@@ -1630,7 +1655,7 @@ async function hojaDeseo(p, nuevo = false) {
     const m = await modP, info = m.tipoInfo($("dTipo").value);
     Object.assign(p, { nombre: $("dNombre").value.trim() || info[1], tipo: info[0], slot: info[2], grupo: info[3], temporada: p.temporada && !nuevo ? p.temporada : TEMP_TIPO[info[0]] || "todo",
       precio: +String($("dPrecio").value).replace(/\D/g, "") || null, link: /^https?:\/\//.test($("dLink").value.trim()) ? $("dLink").value.trim() : null });
-    await m.guardar(p); cerrarHoja(); URLS.delete(p.id); await recargarPropias(); pintarDeseos();
+    await m.guardar(p); cerrarHoja(); URLS.delete(p.id); URLS_SM.delete(p.id); await recargarPropias(); pintarDeseos();
   };
   abrirHoja();
 }
