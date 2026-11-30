@@ -30,6 +30,10 @@
   .item img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.15)); }
   .item.con-rotulo { flex-direction: column; gap: 2px; }
   .item.con-rotulo img { min-height: 0; flex: 1; }
+  .item.real img { transform: translateY(-6px) perspective(500px) rotateX(6deg); filter: drop-shadow(3px 6px 5px rgba(28,42,74,.28)) brightness(1.03); }
+  .item.real .rotulo { position: relative; z-index: 2; }
+  .item .piso { flex: none; width: 55%; height: 10px; margin-top: -6px; border-radius: 50%; background: radial-gradient(closest-side, rgba(28,42,74,.30), transparent); }
+  .tarjeta img.real { filter: drop-shadow(3px 5px 4px rgba(28,42,74,.25)); }
   .rotulo { flex: none; font-size: 11px; font-weight: 600; color: var(--texto); background: rgba(255,255,255,.75); padding: 1px 8px; border-radius: 10px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ph { width: 55%; height: 80%; max-height: 100%; background: #e2e2e2; border-radius: 10px; display: flex; align-items: center;
         justify-content: center; text-align: center; color: #888; font-size: 12px; padding: 6px; }
@@ -424,8 +428,10 @@ const URLS = new Map();
 let DIB = null;
 const svgUrl = txt => URL.createObjectURL(new Blob([txt], { type: "image/svg+xml" }));
 const dibujoDe = p => DIB.dibujar(p.tipo, p.color, p.usaEstampa === false ? null : p.estampa);
+// Si la foto se pudo recortar, se muestra la foto real; si no, el dibujo.
+const esReal = p => !!(p && p.frente && p.forma && !p.sinForma);
 const urlDe = p => {
-  if (!URLS.has(p.id)) URLS.set(p.id, p.forma ? URL.createObjectURL(p.forma) : p.color && DIB ? svgUrl(dibujoDe(p)) : URL.createObjectURL(p.frente));
+  if (!URLS.has(p.id)) URLS.set(p.id, esReal(p) ? URL.createObjectURL(p.frente) : p.forma ? URL.createObjectURL(p.forma) : p.color && DIB ? svgUrl(dibujoDe(p)) : URL.createObjectURL(p.frente));
   return URLS.get(p.id);
 };
 const itemsDe = slot => {
@@ -511,7 +517,8 @@ function pintarFila(slot) {
     const d = document.createElement("div"); d.className = "item";
     if (it.frente || it.color) {
       d.classList.add("con-rotulo");
-      d.innerHTML = `<img src="${urlDe(it)}" alt=""><span class="rotulo"></span>`;
+      if (esReal(it)) d.classList.add("real");
+      d.innerHTML = `<img src="${urlDe(it)}" alt="">${esReal(it) ? '<span class="piso"></span>' : ""}<span class="rotulo"></span>`;
       d.firstChild.alt = it.nombre; d.lastChild.textContent = it.nombre;
     }
     else if (ILUS && ILUS[it.base]) { d.innerHTML = `<div class="ilus">${ILUS[it.base]}</div>`; }
@@ -847,7 +854,7 @@ async function pintarLista() {
   for (const p of lista) {
     const t = document.createElement("div"); t.className = "tarjeta";
     const n = vecesUsada(p.id);
-    t.innerHTML = `<img src="${urlDe(p)}" alt=""><span class="nom"></span><small>${n ? n + (n === 1 ? " uso" : " usos") : "Sin usar"}</small><button class="x" aria-label="Borrar">&times;</button>`;
+    t.innerHTML = `<img src="${urlDe(p)}" alt=""${esReal(p) ? ' class="real"' : ""}><span class="nom"></span><small>${n ? n + (n === 1 ? " uso" : " usos") : "Sin usar"}</small><button class="x" aria-label="Borrar">&times;</button>`;
     t.querySelector(".nom").textContent = p.nombre;
     t.querySelector(".x").onclick = () => {
       const c = document.createElement("div"); c.className = "confirmar";
