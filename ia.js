@@ -47,7 +47,7 @@ export async function compartir(lamina, texto) {
 }
 
 // Prueba automática gratis con un modelo abierto de Hugging Face (IDM-VTON).
-// Ojo: funciona con prendas de arriba (remeras, buzos, camperas); tiene cola y límite diario gratis.
+// Ojo: arriba y abajo en dos pasos; gorras y calzado no los soportan los modelos gratis. Tienen cola y límite diario.
 const GRADIO = "https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js";
 async function sobreBlanco(blob) {
   const img = await createImageBitmap(blob);
@@ -83,11 +83,31 @@ async function unServicio(sv, yo, prenda, nombre, alEstado) {
   throw new Error("no llegó ninguna imagen");
 }
 
-export async function probarHF(fotoYo, prenda, alEstado = () => {}) {
-  const ropa = await sobreBlanco(prenda.frente), fallas = [];
-  for (const sv of SERVICIOS) {
-    try { const url = await unServicio(sv, fotoYo, ropa, prenda.nombre, alEstado); return { url, servicio: sv.nombre }; }
+// Para la parte de abajo (pantalón, short, pollera): modelos que aceptan "lower body".
+const ABAJO = [
+  { nombre: "CatVTON", espacio: "zhengchong/CatVTON", ruta: "/submit_function",
+    datos: (yo, prenda, nombre, hf) => [{ background: hf(yo), layers: [], composite: null }, hf(prenda), "lower", 50, 2.5, 42, "result only"] },
+  { nombre: "OOTDiffusion", espacio: "levihsu/OOTDiffusion", ruta: "/process_dc",
+    datos: (yo, prenda, nombre, hf) => [hf(yo), hf(prenda), "Lower-body", 1, 20, 2, -1] },
+];
+async function cadena(lista, yo, ropa, nombre, alEstado, fallas) {
+  for (const sv of lista) {
+    try { return { url: await unServicio(sv, yo, ropa, nombre, alEstado), servicio: sv.nombre }; }
     catch (e) { fallas.push(`${sv.nombre}: ${e.message || e}`); }
   }
-  throw new Error("todos los servicios gratis fallaron (" + fallas.join(" · ") + ")");
+  return null;
+}
+// Primero te pone la prenda de arriba; si hay pantalón/short con foto, después lo pone sobre ese resultado.
+export async function probarHF(fotoYo, prenda, alEstado = () => {}, abajo = null) {
+  const fallas = [];
+  const paso = (n, t) => abajo ? `Paso ${n} de 2 · ${t}` : t;
+  const arriba = await cadena(SERVICIOS, fotoYo, await sobreBlanco(prenda.frente), prenda.nombre, t => alEstado(paso(1, t)), fallas);
+  if (!arriba) throw new Error("todos los servicios gratis fallaron (" + fallas.join(" · ") + ")");
+  if (!abajo) return arriba;
+  try {
+    const yo2 = await (await fetch(arriba.url)).blob();
+    const r = await cadena(ABAJO, yo2, await sobreBlanco(abajo.frente), abajo.nombre, t => alEstado(paso(2, t)), fallas);
+    if (r) return { url: r.url, servicio: arriba.servicio + " + " + r.servicio };
+  } catch (e) { fallas.push(String(e.message || e)); }
+  return { ...arriba, faltoAbajo: true };
 }

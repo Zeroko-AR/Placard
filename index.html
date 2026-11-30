@@ -227,7 +227,8 @@
   .ia-estado { display: flex; gap: 12px; align-items: center; background: #fff; border-radius: 14px; padding: 10px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
   .ia-estado img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; }
   .ia-estado p { font-size: 14px; color: var(--texto); }
-  #resultadoHF { width: 100%; border-radius: 16px; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+  #resultadoHF { display: block; width: auto; max-width: 100%; max-height: calc(100dvh - 300px); margin: 8px auto 0; object-fit: contain; border-radius: 16px; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+  #resultadoHF[hidden] { display: none; }
   .foto-ia { width: 100%; max-height: 46vh; object-fit: contain; border-radius: 14px; margin: 8px 0 4px; }
   .foto-ia[hidden] { display: none; }
   .fila-ia { display: flex; gap: 8px; margin-top: 12px; } .fila-ia[hidden] { display: none; } .fila-ia > * { flex: 1; margin: 0; }
@@ -272,7 +273,6 @@
   .banner button { border: 0; background: var(--pri); color: #fff; border-radius: 14px; padding: 5px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
   .banner .cerrar { background: none; color: #7a4a00; font-size: 18px; padding: 0 4px; }
   .toast { position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%); background: rgba(30,40,70,.92); color: #fff; padding: 8px 14px; border-radius: 16px; font-size: 13px; z-index: 30; max-width: 86%; text-align: center; }
-  #resultadoHF { width: 100%; border-radius: 8px; border: 1px solid #ddd; margin-top: 8px; }
   #lamina { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; }
   .pasos { font-size: 14px; color: #444; padding-left: 20px; margin: 12px 0; line-height: 1.5; }
   #textoIA { white-space: pre-wrap; font-size: 12px; background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 8px; margin: 8px 0; }
@@ -693,7 +693,9 @@ async function probarAuto() {
   if (!torso || !torso.frente) { est.textContent = "La prueba automática necesita una prenda tuya con foto en el torso."; resp.hidden = false; return; }
   est.textContent = "Probándote el outfit… puede tardar un minuto.";
   try {
-    const r = await ia.probarHF(yo, torso, t => est.textContent = t);
+    const piernas = torso.tipo === "vestido" ? null : seleccion().piernas;
+    const r = await ia.probarHF(yo, torso, t => est.textContent = t, piernas && piernas.frente ? piernas : null);
+    if (r.faltoAbajo) aviso("La parte de abajo no se pudo probar esta vez; te muestro la de arriba");
     out.src = r.url; out.hidden = false; acc.hidden = false; document.getElementById("favIA").disabled = false; document.getElementById("favIA").textContent = "♥ Guardar look";
     est.textContent = "¡Listo!";
     resultadoBlob = await (await fetch(r.url)).blob().catch(() => null);
@@ -731,7 +733,8 @@ async function generarImagenLook(o) {
   if (!torso || !torso.frente) { aviso("Para la imagen con IA hace falta una prenda tuya con foto arriba"); return; }
   generando.add(o.id); aviso("Generando tu imagen con el look… (≈1 min)");
   try {
-    const r = await ia.probarHF(yo, torso, () => {});
+    const pi = torso.tipo === "vestido" ? null : PROPIAS.find(p => p.id === o.prendas.piernas);
+    const r = await ia.probarHF(yo, torso, () => {}, pi && pi.frente ? pi : null);
     const blob = await (await fetch(r.url)).blob();
     await m.guardarAjuste("ia-" + o.id, blob);
     aviso("✨ Tu imagen del look está lista en Perfil");
