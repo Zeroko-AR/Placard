@@ -181,6 +181,24 @@
   .tarjeta .cuadro img { width: 86%; height: 86%; aspect-ratio: auto; object-fit: contain; }
   .mas-btn { margin-left: auto; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--sec); color: #fff; font-size: 26px; line-height: 1; font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
   .mas-btn[hidden] { display: none; }
+  .ayuda-btn { margin-left: auto; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--pri); background: #fff; color: var(--pri); font-size: 20px; font-weight: 800; flex: none; }
+  .ayuda-btn[hidden] { display: none; }
+  .ayuda-btn + .mas-btn { margin-left: 8px; }
+  .guia-fondo { position: fixed; inset: 0; background: rgba(20,30,60,.55); z-index: 60; display: flex; align-items: flex-end; }
+  .guia-fondo[hidden] { display: none; }
+  .guia-hoja { position: relative; width: 100%; background: #fff; border-radius: 24px 24px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); text-align: center; max-height: 92dvh; overflow-y: auto; }
+  .guia-x { position: absolute; top: 10px; right: 12px; width: 40px; height: 40px; border: 0; background: #f1f3f7; border-radius: 50%; font-size: 24px; color: #555; }
+  .guia-tit { margin: 4px 44px 10px; font-size: 14px; color: #667; font-weight: 600; }
+  .guia-ilu { height: 150px; border-radius: 16px; background: #f1f3f7; display: flex; align-items: center; justify-content: center; font-size: 64px; gap: 8px; }
+  .guia-hoja h3 { font-size: 21px; margin: 14px 0 6px; color: var(--texto); }
+  .guia-hoja p#guiaTxt { font-size: 17px; line-height: 1.4; color: #333; margin: 0 0 14px; }
+  .guia-pts { display: flex; gap: 6px; justify-content: center; margin-bottom: 14px; }
+  .guia-pts i { width: 8px; height: 8px; border-radius: 4px; background: #ccd; }
+  .guia-pts i.on { background: var(--pri); width: 22px; }
+  .guia-bt { display: flex; gap: 10px; }
+  .guia-bt button { flex: 1; font: inherit; font-size: 17px; padding: 14px; border-radius: 14px; border: 1px solid #ccd; background: #fff; color: var(--texto); }
+  .guia-bt button.pri { background: var(--pri); color: #fff; border: 0; font-weight: 700; }
+  .guia-bt button:disabled { visibility: hidden; }
   #misprendas .chips.filtros { margin-bottom: 8px; }
   .fila-colores { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
   .fila-colores[hidden] { display: none; }
@@ -335,8 +353,16 @@
 <div class="top">
   <button class="menu-btn" id="abrirMenu" aria-label="Abrir menú">&#9776;</button>
   <h1 id="tituloVista">Vestite</h1>
+  <button class="ayuda-btn" id="btnAyuda" aria-label="Cómo se hace">?</button>
   <button class="mas-btn" id="btnAgregar" aria-label="Agregar prenda" hidden>+</button>
 </div>
+<div class="guia-fondo" id="guia" hidden><div class="guia-hoja" role="dialog" aria-label="Paso a paso">
+  <button class="guia-x" id="guiaX" aria-label="Cerrar">&times;</button>
+  <p class="guia-tit" id="guiaTit"></p>
+  <div class="guia-ilu" id="guiaIlu"></div><h3 id="guiaPaso"></h3><p id="guiaTxt"></p>
+  <div class="guia-pts" id="guiaPts"></div>
+  <div class="guia-bt"><button id="guiaAtras">Atrás</button><button class="pri" id="guiaSig">Siguiente</button></div>
+</div></div>
 <div class="pestanas" id="pestanas">
   <button data-tab="app" aria-selected="true">Armar</button>
   <button data-tab="outfits" aria-selected="false">Outfits</button>
@@ -412,15 +438,16 @@
   <div id="probarListo" hidden>
     <div class="ia-estado"><img id="lamina" alt="Tu foto y las prendas"><p id="estadoHF">Preparando…</p></div>
     <img id="resultadoHF" alt="Tu outfit puesto" hidden>
+    <div id="iaPuter" hidden><button class="guardar" id="btnPuter">✨ Generar con Gemini</button><p class="nota">La primera vez te pide entrar con una cuenta gratis de Puter (se crea en un minuto). Después sale solo, sin salir de Vestite.</p></div>
     <div class="fila-ia" id="iaAcciones" hidden><button class="guardar" id="favIA">♥ Guardar look</button><button class="sec" id="guardarIA">Guardar imagen</button></div>
     <div class="fila-ia" id="iaAcciones2" hidden><button class="sec" id="reintentarIA">Probar de nuevo</button><button class="sec" id="volverIA">Volver al placard</button></div>
     <div id="iaRespaldo" hidden>
-      <p class="nota" id="notaGemini">Para el outfit completo, con gorra y calzado (Gemini es el que mejor sale): 1) tocá <b>Abrir en IA</b>, elegí la app y pegá el texto, que ya queda copiado; 2) mantené apretada la imagen que te hace y tocá <b>Copiar</b>; 3) volvé acá y tocá <b>Pegar resultado</b>.</p>
+      <p class="nota" id="notaGemini">O a mano, con la app de IA que quieras: 1) tocá <b>Abrir en IA</b>, elegí la app y pegá el texto, que ya queda copiado; 2) mantené apretada la imagen que te hace y tocá <b>Copiar</b>; 3) volvé acá y tocá <b>Pegar resultado</b>.</p>
       <div class="fila-ia"><button class="guardar" id="compartirIA">Abrir en IA</button><button class="sec" id="pegarIA">📋 Pegar resultado</button></div>
       <div class="zona-pegar" id="zonaIA" contenteditable="true" hidden inputmode="none">Mantené apretado acá y tocá <b>Pegar</b></div>
     </div>
     <p class="aviso" id="avisoIA"></p>
-    <p class="nota">Tu foto y la prenda se mandan a servicios gratis de IA solo para generar la imagen.</p>
+    <p class="nota">Tu foto y las prendas se mandan a la IA (Gemini vía Puter, o servicios gratis) solo para generar la imagen.</p>
   </div>
 </section>
 <section id="outfits" class="vista" hidden>
@@ -699,7 +726,7 @@ async function probarAuto() {
   const m = await modP, ia = await modIA;
   const est = document.getElementById("estadoHF"), out = document.getElementById("resultadoHF");
   const acc = document.getElementById("iaAcciones"), resp = document.getElementById("iaRespaldo");
-  out.hidden = true; acc.hidden = true; resp.hidden = true; document.getElementById("iaAcciones2").hidden = false; document.getElementById("avisoIA").textContent = "";
+  out.hidden = true; acc.hidden = true; resp.hidden = true; document.getElementById("iaPuter").hidden = true; document.getElementById("iaAcciones2").hidden = false; document.getElementById("avisoIA").textContent = "";
   document.querySelectorAll(".btn-agregar-ia").forEach(x => x.remove());
   const yo = await m.leerAjuste("miFoto");
   document.getElementById("probarSinFoto").hidden = !!yo;
@@ -714,23 +741,51 @@ async function probarAuto() {
   }
   laminaActual = await ia.armarLamina(yo, sel); textoActual = ia.textoPedido(sel);
   document.getElementById("lamina").src = URL.createObjectURL(laminaActual);
-  resp.hidden = false; // Gemini y "Pegar resultado" siempre a mano
+  resp.hidden = false; // "Abrir en IA" y "Pegar resultado" siempre a mano
+  if (await ia.puterConectado()) return correrPuter(yo, sel);
+  document.getElementById("iaPuter").hidden = false;
+  est.textContent = "Tocá ✨ Generar con Gemini para verte con el look completo.";
+}
+// Gemini adentro de la app (Puter). Si falla, prueba las IAs gratis de siempre.
+async function correrPuter(yo, sel) {
+  const ia = await modIA, est = document.getElementById("estadoHF");
+  document.getElementById("iaPuter").hidden = true;
+  try {
+    const blob = await ia.generarPuter(yo, sel, t => est.textContent = t);
+    mostrarResultadoIA(blob);
+    est.textContent = "¡Listo! Tu look hecho con Gemini.";
+  } catch (e) {
+    if (e.message === "sin-cuenta") { document.getElementById("iaPuter").hidden = false; est.textContent = "Tocá ✨ Generar con Gemini y entrá con tu cuenta de Puter."; return; }
+    aviso("Gemini no pudo esta vez: " + e.message.slice(0, 80));
+    correrHF(yo);
+  }
+}
+async function correrHF(yo) {
+  const ia = await modIA, est = document.getElementById("estadoHF"), out = document.getElementById("resultadoHF");
+  const acc = document.getElementById("iaAcciones"), resp = document.getElementById("iaRespaldo");
   const torso = seleccion().torso;
-  if (!torso || !torso.frente) { est.textContent = "La prueba automática necesita una prenda tuya con foto en el torso."; resp.hidden = false; return; }
-  est.textContent = "Probándote el outfit… puede tardar un minuto.";
+  if (!torso || !torso.frente) { est.textContent = "La prueba gratis básica necesita una prenda tuya con foto en el torso."; return; }
+  est.textContent = "Probándote el outfit con la IA gratis básica… puede tardar un minuto.";
   try {
     const piernas = torso.tipo === "vestido" ? null : seleccion().piernas;
     const r = await ia.probarHF(yo, torso, t => est.textContent = t, piernas && piernas.frente ? piernas : null);
     if (r.faltoAbajo) aviso("La parte de abajo no se pudo probar esta vez; te muestro la de arriba");
     out.src = r.url; out.hidden = false; acc.hidden = false; document.getElementById("favIA").disabled = false; document.getElementById("favIA").textContent = "♥ Guardar look";
-    est.textContent = "¡Listo! Para el outfit completo con gorra y calzado, usá Gemini.";
+    est.textContent = "¡Listo! (IA básica: sin gorra ni calzado)";
     resp.hidden = false;
     resultadoBlob = await (await fetch(r.url)).blob().catch(() => null);
   } catch (e) {
-    est.textContent = "No se pudo con las IAs automáticas.";
+    est.textContent = "No se pudo con las IAs automáticas. Usá Abrir en IA.";
     resp.hidden = false;
   }
 }
+document.getElementById("btnPuter").onclick = async () => {
+  const ia = await modIA, est = document.getElementById("estadoHF");
+  try { if (!await ia.conectarPuter()) throw new Error("no"); }
+  catch (e) { est.textContent = "No se pudo entrar a Puter. Probá de nuevo o usá Abrir en IA."; return; }
+  const yo = await (await modP).leerAjuste("miFoto");
+  correrPuter(yo, Object.values(seleccion()).filter(p => p && p.frente));
+};
 document.getElementById("probarIA").onclick = () => { irA("probar", "Probármelo con IA"); probarAuto(); };
 document.getElementById("reintentarIA").onclick = probarAuto;
 document.getElementById("volverIA").onclick = () => irA("app", "Vestite");
@@ -760,9 +815,16 @@ async function generarImagenLook(o) {
   if (!torso || !torso.frente) { aviso("Para la imagen con IA hace falta una prenda tuya con foto arriba"); return; }
   generando.add(o.id); aviso("Generando tu imagen con el look… (≈1 min)");
   try {
-    const pi = torso.tipo === "vestido" ? null : PROPIAS.find(p => p.id === o.prendas.piernas);
-    const r = await ia.probarHF(yo, torso, () => {}, pi && pi.frente ? pi : null);
-    const blob = await (await fetch(r.url)).blob();
+    let blob = null;
+    if (await ia.puterConectado()) {
+      const sel = Object.values(o.prendas).map(id => PROPIAS.find(p => p.id === id)).filter(p => p && p.frente);
+      blob = await ia.generarPuter(yo, sel).catch(() => null);
+    }
+    if (!blob) {
+      const pi = torso.tipo === "vestido" ? null : PROPIAS.find(p => p.id === o.prendas.piernas);
+      const r = await ia.probarHF(yo, torso, () => {}, pi && pi.frente ? pi : null);
+      blob = await (await fetch(r.url)).blob();
+    }
     await m.guardarAjuste("ia-" + o.id, blob);
     aviso("✨ Tu imagen del look está lista en Perfil");
     pintarOutfitsPerfil();
@@ -891,6 +953,47 @@ const abrir = () => document.body.classList.add("menu-abierto");
 const cerrar = () => document.body.classList.remove("menu-abierto");
 document.getElementById("abrirMenu").onclick = abrir;
 document.getElementById("velo").onclick = cerrar;
+// ---------- Guías paso a paso (botón "?") ----------
+const AYUDAS = {
+  subir: { titulo: "Cómo subir una prenda", pasos: [
+    ["🛏️👕", "Estirala bien", "Poné la prenda estirada sobre la cama o el piso, en un lugar con <b>buena luz</b> (de día, cerca de una ventana)."],
+    ["📷", "Sacale una foto", "Con la app <b>Cámara</b> del iPhone, sacale una foto <b>de frente y desde arriba</b>. Que entre toda la prenda. Podés sacarle a varias seguidas."],
+    ["☰ ➜ 👕", "Andá a Mis prendas", "En Vestite tocá el botón azul <b>☰</b> de arriba a la izquierda y después <b>Mis prendas</b>."],
+    ["🟢 +", "Tocá el botón verde +", "Está arriba a la derecha. Se abre un menú con opciones."],
+    ["🖼️✔️", "Elegí tus fotos", "Tocá <b>Elegir varias fotos</b>. Tocá cada foto que quieras sumar (les aparece un tilde ✔) y después tocá <b>Agregar</b> arriba a la derecha."],
+    ["✂️⏳", "Esperá un momento", "Vestite le saca el fondo a cada foto solo. <b>La primera vez tarda más</b> porque descarga la herramienta; dejá la app abierta."],
+    ["👖👟", "Decí qué es cada una", "Debajo de cada foto tocá qué es: remera, jean, zapatillas… Cuando estén todas, tocá el botón <b>✓ Guardar</b> de abajo. ¡Listo!"],
+    ["💡📋", "Truco: más rápido", "En la app <b>Fotos</b>, abrí la foto y <b>mantené apretada la prenda</b> hasta que brille el borde. Tocá <b>Copiar</b>. Volvé a Vestite, tocá <b>+</b> y después <b>Pegar prenda</b>."]
+  ]},
+  look: { titulo: "Cómo verte con el look", pasos: [
+    ["🧍📷", "Primero, tu foto", "Una sola vez: tocá <b>☰</b> ➜ <b>Perfil</b> ➜ <b>Foto para la IA</b>. Usá una foto tuya <b>de cuerpo entero, de frente</b>, parado y con buena luz."],
+    ["👈👉", "Armá el look", "En la pantalla de inicio, <b>deslizá con el dedo</b> o tocá las flechitas de cada prenda (gorra, arriba, abajo, calzado) hasta que queden las prendas que querés."],
+    ["✨", "Tocá Probármelo con IA", "Está abajo de las prendas. Se abre una pantalla nueva."],
+    ["✨🔵", "Tocá Generar con Gemini", "<b>La primera vez</b> se abre una ventana de Puter: tocá para crear tu cuenta gratis (o entrar) y aceptá. Las próximas veces no te lo pide."],
+    ["⏳", "Esperá hasta un minuto", "No cierres la app. Cuando termina aparece tu foto con el look puesto."],
+    ["♥", "Guardalo", "Si te gusta tocá <b>♥ Guardar look</b>. Lo encontrás después en <b>Perfil</b> ➜ Mis outfits. Si no te gusta, tocá <b>Probar de nuevo</b>."]
+  ]}
+};
+let guiaAct = null, guiaI = 0;
+function pintarAyuda() {
+  const g = AYUDAS[guiaAct], [ilu, tit, txt] = g.pasos[guiaI], n = g.pasos.length;
+  document.getElementById("guiaTit").textContent = g.titulo;
+  document.getElementById("guiaIlu").textContent = ilu;
+  document.getElementById("guiaPaso").textContent = `Paso ${guiaI + 1} de ${n}: ${tit}`;
+  document.getElementById("guiaTxt").innerHTML = txt;
+  document.getElementById("guiaPts").innerHTML = g.pasos.map((_, i) => `<i${i === guiaI ? ' class="on"' : ""}></i>`).join("");
+  document.getElementById("guiaAtras").disabled = guiaI === 0;
+  document.getElementById("guiaSig").textContent = guiaI === n - 1 ? "Entendido" : "Siguiente";
+}
+function abrirGuia(cual) { guiaAct = cual; guiaI = 0; pintarAyuda(); document.getElementById("guia").hidden = false; localStorage.setItem("placard-guia-" + cual, "1"); }
+const cerrarGuia = () => document.getElementById("guia").hidden = true;
+document.getElementById("guiaX").onclick = cerrarGuia;
+document.getElementById("guia").onclick = e => { if (e.target.id === "guia") cerrarGuia(); };
+document.getElementById("guiaAtras").onclick = () => { if (guiaI > 0) { guiaI--; pintarAyuda(); } };
+document.getElementById("guiaSig").onclick = () => { if (guiaI < AYUDAS[guiaAct].pasos.length - 1) { guiaI++; pintarAyuda(); } else cerrarGuia(); };
+const guiaDeVista = v => v === "misprendas" || v === "varias" ? "subir" : v === "app" || v === "probar" ? "look" : null;
+let vistaActual = "app";
+document.getElementById("btnAyuda").onclick = () => { const g = guiaDeVista(vistaActual); if (g) abrirGuia(g); };
 function irA(vista, titulo) {
   document.querySelectorAll(".vista").forEach(v => v.hidden = v.id !== vista);
   document.querySelectorAll("#panel button").forEach(x =>
@@ -898,6 +1001,8 @@ function irA(vista, titulo) {
   document.getElementById("tituloVista").textContent = titulo;
   if (vista === "misprendas") pintarLista();
   document.getElementById("btnAgregar").hidden = vista !== "misprendas";
+  vistaActual = vista; document.getElementById("btnAyuda").hidden = !guiaDeVista(vista);
+  if (vista === "misprendas" && !localStorage.getItem("placard-guia-subir")) setTimeout(() => abrirGuia("subir"), 400);
   if (vista === "app") pintarCollage();
   const enInicio = vista === "app" || vista === "outfits";
   document.getElementById("pestanas").hidden = !enInicio;

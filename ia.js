@@ -111,3 +111,55 @@ export async function probarHF(fotoYo, prenda, alEstado = () => {}, abajo = null
   } catch (e) { fallas.push(String(e.message || e)); }
   return { ...arriba, faltoAbajo: true };
 }
+
+// ---------- Gemini adentro de la app, gratis vía Puter (cada usuario usa su cuenta gratis de Puter) ----------
+const PUTER = "https://js.puter.com/v2/";
+const MODELOS_PUTER = ["google/gemini-2.5-flash-image", "google/gemini-3.1-flash-image"];
+let puterListo = null;
+function cargarPuter() {
+  if (!puterListo) puterListo = new Promise((ok, mal) => {
+    if (window.puter) return ok(window.puter);
+    const s = document.createElement("script"); s.src = PUTER;
+    s.onload = () => ok(window.puter); s.onerror = () => { puterListo = null; mal(new Error("No se pudo cargar Puter (¿sin internet?)")); };
+    document.head.appendChild(s);
+  });
+  return puterListo;
+}
+export async function puterConectado() {
+  try { const p = await cargarPuter(); return p.auth.isSignedIn(); } catch (e) { return false; }
+}
+// Tiene que llamarse desde un toque del usuario (abre la ventana de Puter)
+export async function conectarPuter() {
+  const p = await cargarPuter();
+  if (!p.auth.isSignedIn()) await p.auth.signIn();
+  return p.auth.isSignedIn();
+}
+async function aJpeg(blob, max = 1400) {
+  const img = await createImageBitmap(blob), k = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+  return new Promise(ok => c.toBlob(ok, "image/jpeg", 0.9));
+}
+export async function generarPuter(fotoYo, prendas, alEstado = () => {}) {
+  const p = await cargarPuter();
+  if (!p.auth.isSignedIn()) throw new Error("sin-cuenta");
+  const imgs = [await aJpeg(fotoYo)];
+  for (const pr of prendas) imgs.push(await aJpeg(pr.frente, 1000));
+  const lista = prendas.map((pr, i) => `- Imagen ${i + 2}: ${pr.nombre}`).join("\n");
+  const texto = `La imagen 1 es una foto mía de cuerpo entero. Las otras imágenes son prendas de ropa:
+${lista}
+
+Generá una foto realista mía, de cuerpo entero y de frente, vistiendo exactamente esas prendas (mismos colores, estampados, logos y detalles), incluyendo gorra y calzado si están.
+Mantené mi cara, mi cuerpo, mis proporciones y mi pose. Fondo blanco liso, luz de estudio suave. Formato vertical.`;
+  let ultimo;
+  for (const model of MODELOS_PUTER) {
+    try {
+      alEstado("Generando tu look con Gemini… puede tardar hasta un minuto.");
+      const im = await p.ai.txt2img(texto, { model, input_images: imgs, aspect_ratio: "3:4" });
+      const blob = await (await fetch(im.src)).blob();
+      if (blob.size > 1000) return blob;
+    } catch (e) { ultimo = e; }
+  }
+  const m = ultimo && (ultimo.message || ultimo.error?.message || ultimo.msg || ultimo.error);
+  throw new Error(typeof m === "string" ? m : "Gemini no respondió");
+}
