@@ -33,6 +33,8 @@
   .item.real img { transform: translateY(-6px) perspective(500px) rotateX(6deg); filter: drop-shadow(3px 6px 5px rgba(28,42,74,.28)) brightness(1.03); }
   .item.real .rotulo { position: relative; z-index: 2; }
   .item .piso { flex: none; width: 55%; height: 10px; margin-top: -6px; border-radius: 50%; background: radial-gradient(closest-side, rgba(28,42,74,.30), transparent); }
+  #hojaGenerar { display: block; width: 100%; margin: 8px 0; padding: 10px; border-radius: 14px; border: 2px dashed var(--pri); background: #fff; color: var(--pri); font: inherit; font-weight: 600; }
+  #hojaGenerar[hidden] { display: none; }
   .tarjeta img.real { filter: drop-shadow(3px 5px 4px rgba(28,42,74,.25)); }
   .rotulo { flex: none; font-size: 11px; font-weight: 600; color: var(--texto); background: rgba(255,255,255,.75); padding: 1px 8px; border-radius: 10px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ph { width: 55%; height: 80%; max-height: 100%; background: #e2e2e2; border-radius: 10px; display: flex; align-items: center;
@@ -429,7 +431,9 @@ let DIB = null;
 const svgUrl = txt => URL.createObjectURL(new Blob([txt], { type: "image/svg+xml" }));
 const dibujoDe = p => DIB.dibujar(p.tipo, p.color, p.usaEstampa === false ? null : p.estampa);
 // Si la foto se pudo recortar, se muestra la foto real; si no, el dibujo.
-const esReal = p => !!(p && p.frente && p.forma && !p.sinForma);
+const esReal = p => !!(p && p.frente && p.forma && !p.sinForma && p.recortada);
+// ¿La foto quedó sin fondo? (si casi no tiene píxeles transparentes, el recorte no funcionó)
+const transparencia = c => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let t = 0, n = 0; for (let i = 3; i < d.length; i += 40) { n++; if (d[i] < 128) t++; } return t / n; };
 const urlDe = p => {
   if (!URLS.has(p.id)) URLS.set(p.id, esReal(p) ? URL.createObjectURL(p.frente) : p.forma ? URL.createObjectURL(p.forma) : p.color && DIB ? svgUrl(dibujoDe(p)) : URL.createObjectURL(p.frente));
   return URLS.get(p.id);
@@ -595,6 +599,24 @@ document.getElementById("favIA").onclick = async () => {
   hojaEstiloNuevo(o);
   b.textContent = "♥ Guardado"; b.disabled = true;
 };
+// Genera en segundo plano la imagen tuya vestido con el look y la guarda con el outfit.
+const generando = new Set();
+async function generarImagenLook(o) {
+  if (generando.has(o.id)) return;
+  const m = await modP, ia = await modIA, yo = await m.leerAjuste("miFoto");
+  if (!yo) { aviso("Cargá tu foto en Perfil para que el look tenga tu imagen"); return; }
+  const torso = PROPIAS.find(p => p.id === o.prendas.torso);
+  if (!torso || !torso.frente) { aviso("Para la imagen con IA hace falta una prenda tuya con foto arriba"); return; }
+  generando.add(o.id); aviso("Generando tu imagen con el look… (≈1 min)");
+  try {
+    const r = await ia.probarHF(yo, torso, () => {});
+    const blob = await (await fetch(r.url)).blob();
+    await m.guardarAjuste("ia-" + o.id, blob);
+    aviso("✨ Tu imagen del look está lista en Perfil");
+    pintarOutfitsPerfil();
+  } catch (e) { aviso("No se pudo generar la imagen. Probá de nuevo desde el look en Perfil"); }
+  finally { generando.delete(o.id); }
+}
 document.getElementById("guardarIA").onclick = async () => {
   const img = document.getElementById("resultadoHF");
   const blob = resultadoBlob || await (await fetch(img.src)).blob();
@@ -622,7 +644,7 @@ document.getElementById("guardarOutfit").onclick = e => {
   const clave = JSON.stringify(prendas);
   const ya = outfits.find(o => JSON.stringify(o.prendas) === clave);
   if (ya) { hojaOutfit(ya); return; }
-  hojaEstiloNuevo({ id: Date.now().toString(36), fecha: Date.now(), prendas, grupos: { ...estado }, estilos: [], fav: false });
+  hojaEstiloNuevo({ id: Date.now().toString(36), fecha: Date.now(), prendas, grupos: { ...estado }, estilos: [], fav: false }, true);
 };
 function pintarOutfits() {
   const cont = document.getElementById("listaOutfits");
@@ -805,6 +827,10 @@ async function recargarPropias() {
     if (malo) { p.forma = null; p.sinForma = true; p.estampa = null; }
     else { p.forma = await m.aBlob(DIB.formaPlana(c)); p.sinForma = false; }
     p.formaV = FORMA_V;
+    await m.guardar(p);
+  }
+  for (const p of PROPIAS) if (p.frente && p.recortada === undefined) {
+    p.recortada = transparencia(await m.cargarImagen(p.frente, 240)) > 0.03;
     await m.guardar(p);
   }
   for (const u of URLS.values()) URL.revokeObjectURL(u);
@@ -1009,6 +1035,7 @@ document.getElementById("guardarPrenda").onclick = async () => {
     frente: nueva.frente ? await m.aBlob(nueva.frente) : null, espalda: nueva.espalda ? await m.aBlob(nueva.espalda) : null,
     color: colorIn.value, estampa: nueva.estampa || null, usaEstampa: estIn.checked, desc: nueva.desc || null,
     forma: nueva.forma ? await m.aBlob(nueva.forma) : null, formaV: FORMA_V, sinForma: !nueva.forma && !!nueva.frente,
+    recortada: !!nueva.frente && transparencia(nueva.frente) > 0.03,
   };
   await m.guardar(p);
   irA("misprendas", "Mis prendas");
@@ -1035,19 +1062,22 @@ function chipsEstilos(cont, elegidos) {
   }
 }
 // Al guardar: te pregunta el estilo (se puede saltear)
-function hojaEstiloNuevo(o) {
+function hojaEstiloNuevo(o, conImagen = false) {
   const elegidos = new Set(); let fav = !!o.fav;
   hojaPanel.innerHTML = `<h3>¿Qué estilo es este outfit?</h3><p class="sub">Elegí uno o varios. Lo podés cambiar después en Perfil.</p>
     <div class="chips" id="hojaChips"></div>
-    <div class="chips" style="margin-top:12px"><button type="button" id="hojaFav" aria-pressed="${fav}">${fav ? "♥" : "♡"} Favorito</button></div>
+    <div class="chips" style="margin-top:12px"><button type="button" id="hojaFav" aria-pressed="${fav}">${fav ? "♥" : "♡"} Favorito</button>${conImagen ? `<button type="button" id="hojaConIA" aria-pressed="false">✨ Sumar mi imagen con IA</button>` : ""}</div>
     <div class="fila-btn"><button id="hojaSaltear">Saltear</button><button class="pri" id="hojaOk">Guardar</button></div>`;
   chipsEstilos(document.getElementById("hojaChips"), elegidos);
   const bf = document.getElementById("hojaFav");
   bf.onclick = () => { fav = !fav; bf.setAttribute("aria-pressed", String(fav)); bf.textContent = (fav ? "♥" : "♡") + " Favorito"; };
+  let conIA = false; const bi = document.getElementById("hojaConIA");
+  if (bi) bi.onclick = () => { conIA = !conIA; bi.setAttribute("aria-pressed", String(conIA)); };
   const fin = conEstilo => {
     o.estilos = conEstilo ? [...elegidos] : []; o.fav = conEstilo ? fav : !!o.fav;
     outfits.unshift(o); guardarOutfits(); cerrarHoja(); pintarOutfitsPerfil();
     aviso("Look guardado");
+    if (conImagen && conIA) generarImagenLook(o);
   };
   document.getElementById("hojaSaltear").onclick = () => fin(false);
   document.getElementById("hojaOk").onclick = () => fin(true);
@@ -1059,13 +1089,15 @@ function hojaOutfit(o) {
   const usos = usosDe(o);
   hojaPanel.innerHTML = `<h3><span>Outfit del ${fechaCorta(o.fecha)}</span><button class="corazon" id="hojaFav"></button></h3>
     <img class="foto-ia" id="hojaFotoIA" hidden alt="Tu look probado con IA">
+    <button class="sec" id="hojaGenerar" hidden>✨ Generar mi imagen con este look</button>
     <p class="sub">${usos.length ? `Lo usaste ${usos.length} ${usos.length === 1 ? "vez" : "veces"}, la última el ${fechaCorta(usos[usos.length - 1])}.` : "Todavía no lo marcaste como usado."}</p>
     <div class="chips" id="hojaChips"></div>
     <div class="fila-btn"><button id="hojaPoner">Ponérmelo</button><button id="hojaUse">Lo usé hoy</button></div>
     <div class="fila-btn"><button id="hojaCompartir">Compartir imagen</button><button class="peligro" id="hojaBorrar">Borrar</button></div>
     <div class="fila-btn"><button class="pri" id="hojaOk">Listo</button></div>`;
   chipsEstilos(document.getElementById("hojaChips"), elegidos);
-  modP.then(m => m.leerAjuste("ia-" + o.id)).then(b => { const im = document.getElementById("hojaFotoIA"); if (b && im) { im.src = URL.createObjectURL(b); im.hidden = false; } });
+  modP.then(m => m.leerAjuste("ia-" + o.id)).then(b => { const im = document.getElementById("hojaFotoIA"); if (b && im) { im.src = URL.createObjectURL(b); im.hidden = false; } else if (!b) { const g = document.getElementById("hojaGenerar"); if (g) g.hidden = false; } });
+  document.getElementById("hojaGenerar").onclick = () => { cerrarHoja(); generarImagenLook(o); };
   const bf = document.getElementById("hojaFav");
   const pintaFav = () => { bf.textContent = o.fav ? "♥" : "♡"; bf.setAttribute("aria-label", o.fav ? "Quitar de favoritos" : "Marcar como favorito"); };
   pintaFav(); bf.onclick = () => { o.fav = !o.fav; pintaFav(); };
