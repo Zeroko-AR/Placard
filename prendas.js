@@ -71,7 +71,11 @@ export const guardarAjuste = (clave, valor) => tx("readwrite", s => s.put(valor,
 
 // ---------- Imágenes ----------
 export async function cargarImagen(file, maximo = 1024) {
-  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+  catch (e) { // algunos formatos pegados (HEIC/TIFF) solo los decodifica <img>
+    bmp = new Image(); bmp.src = URL.createObjectURL(file); await bmp.decode();
+  }
   const k = Math.min(1, maximo / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas");
   c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
