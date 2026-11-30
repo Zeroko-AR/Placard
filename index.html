@@ -392,7 +392,7 @@ const app = document.getElementById("app");
 app.innerHTML = `<div class="banner" id="bannerCopia" hidden><span>Hace rato que no hacés una copia de seguridad de tus prendas.</span><button id="irCopia">Hacer copia</button><button class="cerrar" id="cerrarBanner" aria-label="Cerrar">&times;</button></div>
   <div id="collage"></div>
   <div class="barra-info"><button class="pill" id="clima">☀ Ver clima</button><button class="pill alerta" id="choque" hidden>⚠ Colores que chocan</button><button class="pill fuerte" id="sugerir">✨ Sugerime</button></div>
-  <div class="acciones"><button id="guardarOutfit" class="probar">Guardar outfit</button>
+  <div class="acciones"><button id="guardarOutfit" class="probar">Guardar look</button>
   <button id="probarIA" class="probar">Probármelo con IA</button></div>`;
 
 const indice = JSON.parse(localStorage.getItem("placard-indice") || "{}");
@@ -567,7 +567,7 @@ document.getElementById("guardarOutfit").onclick = e => {
   const sel = seleccion(), prendas = {};
   for (const [z, p] of Object.entries(sel)) prendas[z] = p && p.id ? p.id : null;
   const b = e.currentTarget;
-  if (!Object.values(prendas).some(Boolean)) { b.textContent = "Elegí prendas tuyas"; setTimeout(() => b.textContent = "Guardar outfit", 1600); return; }
+  if (!Object.values(prendas).some(Boolean)) { b.textContent = "Elegí prendas tuyas"; setTimeout(() => b.textContent = "Guardar look", 1600); return; }
   const clave = JSON.stringify(prendas);
   const ya = outfits.find(o => JSON.stringify(o.prendas) === clave);
   if (ya) { hojaOutfit(ya); return; }
@@ -576,7 +576,7 @@ document.getElementById("guardarOutfit").onclick = e => {
 function pintarOutfits() {
   const cont = document.getElementById("listaOutfits");
   const porId = Object.fromEntries(PROPIAS.map(p => [p.id, p]));
-  cont.innerHTML = outfits.length ? "" : `<p class="vacio" style="grid-column: 1 / -1">Todavía no guardaste outfits. Armá uno en el placard y tocá "Guardar outfit".</p>`;
+  cont.innerHTML = outfits.length ? "" : `<p class="vacio" style="grid-column: 1 / -1">Todavía no guardaste outfits. Armá uno en el placard y tocá "Guardar look".</p>`;
   for (const o of ordenOutfits()) {
     const t = document.createElement("div"); t.className = "outfit";
     if (o.fav) t.insertAdjacentHTML("beforeend", `<span class="cor">♥</span>`);
@@ -1019,7 +1019,7 @@ function pintarOutfitsPerfil() {
   fil.hidden = !outfits.length;
   const lista = ordenOutfits().filter(o => filtroOutfit === "Todos" || (filtroOutfit === "♥ Favoritos" ? o.fav : (o.estilos || []).includes(filtroOutfit)));
   const porId = Object.fromEntries(PROPIAS.map(p => [p.id, p]));
-  cont.innerHTML = outfits.length ? "" : `<p class="nota" style="grid-column:1/-1">Todavía no guardaste outfits. Armá uno en el placard y tocá "Guardar outfit".</p>`;
+  cont.innerHTML = outfits.length ? "" : `<p class="nota" style="grid-column:1/-1">Todavía no guardaste outfits. Armá uno en el placard y tocá "Guardar look".</p>`;
   for (const o of lista) {
     const t = document.createElement("button"); t.type = "button"; t.className = "mini-outfit";
     for (const z of ["cabeza", "torso", "piernas", "calzado"]) {
