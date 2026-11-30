@@ -42,6 +42,14 @@
   .zona-pegar { margin-top: 8px; padding: 22px 12px; border: 2px dashed var(--pri); border-radius: 16px; background: #fff; text-align: center; color: var(--pri); font-weight: 600; caret-color: transparent; -webkit-user-select: text; user-select: text; }
   .zona-pegar[hidden] { display: none; } .zona-pegar:focus { outline: none; background: #f3f7ff; }
   .zona-pegar img { max-width: 60px; max-height: 60px; }
+  .temporadas { display: flex; width: max-content; margin: 2px auto 4px; padding: 3px; border-radius: 20px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .temporadas button { border: 0; background: none; padding: 6px 16px; border-radius: 16px; font: inherit; font-size: 14px; font-weight: 600; color: #5a6888; }
+  .temporadas button[aria-pressed="true"] { background: var(--sec); color: #fff; }
+  .temporadas button[data-t="invierno"][aria-pressed="true"] { background: var(--pri); }
+  .lbl-temp { margin: 14px 0 6px; font-size: 14px; }
+  .chips-temp button { padding: 7px 12px; border-radius: 16px; border: 1.5px solid #c8d3ea; background: #fff; font: inherit; font-size: 14px; color: var(--texto); }
+  .chips-temp button[aria-pressed="true"] { background: var(--pri); border-color: var(--pri); color: #fff; }
+  .tarjeta { cursor: pointer; }
   .tarjeta img.real { filter: drop-shadow(3px 5px 4px rgba(28,42,74,.25)); }
   .rotulo { flex: none; font-size: 11px; font-weight: 600; color: var(--texto); background: rgba(255,255,255,.75); padding: 1px 8px; border-radius: 10px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ph { width: 55%; height: 80%; max-height: 100%; background: #e2e2e2; border-radius: 10px; display: flex; align-items: center;
@@ -323,6 +331,7 @@
     <div class="dibujo-prev" id="nombrePrev"></div>
     <div class="ajustes-dibujo"><label>Color <input type="color" id="colorPrenda"></label>
       <label id="lblEstampa"><input type="checkbox" id="usarEstampa" checked> Estampa</label></div>
+    <p class="lbl-temp">¿Para cuándo es?</p><div class="chips chips-temp" id="tempPrenda"><button type="button" data-t="verano">☀️ Verano</button><button type="button" data-t="invierno">❄️ Invierno</button><button type="button" data-t="todo">🔁 Todo el año</button></div>
     <div class="botones"><button class="sec atras">Atrás</button><button class="pri" id="guardarPrenda">Guardar</button></div>
   </div>
 </section>
@@ -413,8 +422,8 @@ const PRENDAS = [
 
 const SLOTS = [
   { id: "cabeza", titulo: "Cabeza" },
-  { id: "torso", titulo: "Torso", grupos: [["remeras", "Remeras"], ["abrigos", "Abrigos"]] },
-  { id: "piernas", titulo: "Piernas", grupos: [["verano", "Verano"], ["invierno", "Invierno"]] },
+  { id: "torso", titulo: "Torso" },
+  { id: "piernas", titulo: "Piernas" },
   { id: "calzado", titulo: "Calzado" },
 ];
 
@@ -425,13 +434,22 @@ const guardar = () => localStorage.setItem("placard-estado", JSON.stringify(esta
 const app = document.getElementById("app");
 app.innerHTML = `<div class="banner" id="bannerCopia" hidden><span>Hace rato que no hacés una copia de seguridad de tus prendas.</span><button id="irCopia">Hacer copia</button><button class="cerrar" id="cerrarBanner" aria-label="Cerrar">&times;</button></div>
   <div class="nota-sugerencia" id="notaSugerencia" hidden></div>
+  <div class="temporadas" id="temporadas" role="group" aria-label="Temporada"><button data-t="verano">☀️ Verano</button><button data-t="invierno">❄️ Invierno</button></div>
   <div id="collage"></div>
   <div class="barra-info"><button class="pill alerta" id="choque" hidden>⚠ Colores que chocan</button><button class="pill fuerte" id="sugerir">✨ Sugerime</button></div>
   <div class="acciones"><button id="guardarOutfit" class="probar">Guardar look</button>
   <button id="probarIA" class="probar">Probármelo con IA</button></div>`;
 
 const indice = JSON.parse(localStorage.getItem("placard-indice") || "{}");
-const grupoDe = slot => slot.grupos ? (estado[slot.id] ||= slot.grupos[0][0]) : null;
+const grupoDe = slot => null;
+// Temporada: cada prenda es de verano, de invierno o de todo el año; el switch de arriba filtra todo el placard.
+const TEMP_TIPO = { gorro: "invierno", sombrero: "verano", musculosa: "verano", top: "verano", camisa: "todo", buzo: "invierno", sweater: "invierno", cardigan: "invierno", campera: "invierno", camperon: "invierno", tapado: "invierno", short: "verano", bermuda: "verano", pollera: "verano", malla: "verano", bikini: "verano", jean: "todo", pantalon: "invierno", jogging: "invierno", calzas: "invierno", ojotas: "verano", sandalias: "verano", borcegos: "invierno", botas: "invierno", gorra: "todo", vincha: "todo", zapatillas: "todo", zapatos: "todo", chatitas: "todo", tacos: "todo", remera: "verano", chomba: "verano", blusa: "verano", body: "verano", vestido: "verano" };
+const TEMP_GRUPO = { remeras: "verano", abrigos: "invierno", verano: "verano", invierno: "invierno" };
+const TEMP_EJEMPLO = { "Gorro de lana": "invierno", "Buzo gris": "invierno", "Campera de jean": "invierno", "Jogging": "invierno", "Borcegos": "invierno", "Remera blanca": "verano", "Remera estampada": "verano", "Musculosa": "verano", "Short": "verano", "Bermuda": "verano", "Malla": "verano", "Ojotas": "verano" };
+const temporadaDe = p => p.temporada || TEMP_TIPO[p.tipo] || (p.tipo ? null : TEMP_EJEMPLO[p.nombre]) || TEMP_GRUPO[p.grupo] || "todo";
+const mesVerano = () => { const m = new Date().getMonth(); return m >= 9 || m <= 2; }; // oct a mar
+const temporada = () => (estado.temporada ||= mesVerano() ? "verano" : "invierno");
+const enTemporada = p => { const t = temporadaDe(p); return t === "todo" || t === temporada(); };
 let PROPIAS = [];
 const URLS = new Map();
 // Las prendas propias se muestran como dibujo limpio (color + estampa); la foto queda guardada para la IA.
@@ -447,12 +465,12 @@ const urlDe = p => {
   return URLS.get(p.id);
 };
 const itemsDe = slot => {
-  const f = p => p.slot === slot.id && (!grupoDe(slot) || p.grupo === grupoDe(slot));
+  const f = p => p.slot === slot.id && enTemporada(p);
   const propias = PROPIAS.filter(f);
   if (!propias.length) return PRENDAS.filter(f).map(p => ({ ...p, base: p.nombre, nada: p.nombre === "Sin nada", nombre: p.nombre + " (ejemplo)" }));
   return slot.id === "cabeza" ? [{ nombre: "Sin nada", nada: true }, ...propias] : propias;
 };
-const claveIdx = slot => slot.id + ":" + (grupoDe(slot) || "");
+const claveIdx = slot => slot.id + ":" + temporada();
 const guardarIndice = () => localStorage.setItem("placard-indice", JSON.stringify(indice));
 
 // Collage: una fila por zona, cada una se desliza de costado o con las flechitas.
@@ -519,6 +537,18 @@ for (const slot of SLOTS) {
   });
   f._ir = ir;
 }
+// Al poner un outfit guardado, cambia a la temporada de sus prendas si hace falta.
+function temporadaPara(o) {
+  const ts = Object.values(o.prendas).map(id => PROPIAS.find(p => p.id === id)).filter(Boolean).map(temporadaDe).filter(t => t !== "todo");
+  if (ts.length && !ts.includes(temporada())) estado.temporada = ts[0];
+}
+function pintarTemporada() {
+  document.body.dataset.temporada = temporada();
+  document.querySelectorAll("#temporadas button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === temporada())));
+}
+function cambiarTemporada(t) { estado.temporada = t; guardar(); pintarTemporada(); pintarCollage(); }
+document.querySelectorAll("#temporadas button").forEach(b => b.onclick = () => cambiarTemporada(b.dataset.t));
+pintarTemporada();
 function pintarFila(slot) {
   const f = filas[slot.id], track = f.querySelector(".track"), items = itemsDe(slot);
   track.innerHTML = "";
@@ -678,7 +708,7 @@ function pintarOutfits() {
     t.appendChild(x);
     // Tocar un outfit lo pone en el placard
     t.onclick = () => {
-      Object.assign(estado, o.grupos || {}); guardar();
+      temporadaPara(o); guardar(); pintarTemporada();
       for (const slot of SLOTS) {
         const items = itemsDe(slot), i = items.findIndex(p => p.id && p.id === o.prendas[slot.id]);
         indice[claveIdx(slot)] = i >= 0 ? i : 0;
@@ -890,6 +920,7 @@ async function pintarLista() {
     const n = vecesUsada(p.id);
     t.innerHTML = `<img src="${urlDe(p)}" alt=""${esReal(p) ? ' class="real"' : ""}><span class="nom"></span><small>${n ? n + (n === 1 ? " uso" : " usos") : "Sin usar"}</small><button class="x" aria-label="Borrar">&times;</button>`;
     t.querySelector(".nom").textContent = p.nombre;
+    t.onclick = e => { if (!e.target.closest(".x, .confirmar")) hojaTemporada(p); };
     t.querySelector(".x").onclick = () => {
       const c = document.createElement("div"); c.className = "confirmar";
       c.innerHTML = `¿Borrar?<div><button class="si">Sí</button> <button class="no">No</button></div>`;
@@ -905,10 +936,23 @@ document.getElementById("ordenPrendas").onchange = pintarLista;
 
 // Asistente para agregar una prenda
 const nueva = {};
+// Tocar una prenda en Mis prendas: cambiar su temporada
+function hojaTemporada(p) {
+  hojaPanel.innerHTML = `<h3></h3><p class="sub">¿Para cuándo es? Así aparece cuando elegís esa temporada en el placard.</p>
+    <div class="chips" id="hojaTemp"><button type="button" data-t="verano">☀️ Verano</button><button type="button" data-t="invierno">❄️ Invierno</button><button type="button" data-t="todo">🔁 Todo el año</button></div>
+    <div class="fila-btn"><button class="pri" id="hojaOk">Listo</button></div>`;
+  hojaPanel.querySelector("h3").textContent = p.nombre;
+  const pinta = () => hojaPanel.querySelectorAll("#hojaTemp button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === temporadaDe(p))));
+  hojaPanel.querySelectorAll("#hojaTemp button").forEach(b => b.onclick = async () => { p.temporada = b.dataset.t; pinta(); await (await modP).guardar(p); });
+  document.getElementById("hojaOk").onclick = () => { cerrarHoja(); recargarPropias(); };
+  pinta(); abrirHoja();
+}
+function pintarTempPrenda() { document.querySelectorAll("#tempPrenda button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === nueva.temporada))); }
+document.querySelectorAll("#tempPrenda button").forEach(b => b.onclick = () => { nueva.temporada = b.dataset.t; pintarTempPrenda(); });
 function mostrarPaso(nombre) {
   document.querySelectorAll("#agregar .paso").forEach(p => p.hidden = p.dataset.paso !== nombre);
   if (nombre === "frente") pintarGuia();
-  if (nombre === "nombre") { colorIn.value = nueva.color || "#cccccc"; estIn.checked = true; pintarPrevNombre(); }
+  if (nombre === "nombre") { colorIn.value = nueva.color || "#cccccc"; estIn.checked = true; pintarPrevNombre(); nueva.temporada ||= TEMP_TIPO[nueva.tipo] || "todo"; pintarTempPrenda(); }
   document.getElementById("agregar").scrollTop = 0;
 }
 document.getElementById("btnAgregar").onclick = () => {
@@ -953,18 +997,23 @@ for (const lado of ["frente", "espalda"]) {
   const TEXTO_ZONA = zona.innerHTML;
   const pegado = async blob => { zona.hidden = true; zona.innerHTML = TEXTO_ZONA; avisoPegar.textContent = ""; await cargar(blob); };
   // Toma la primera imagen de lo pegado (archivo o tipo image/*, incluso HEIC/TIFF de Fotos).
+  // Si vienen varias versiones (la foto entera y el recorte), prefiero el PNG: es el recorte con transparencia.
   const imagenDe = dt => {
-    for (const it of dt?.items || []) if (it.kind === "file") { const f = it.getAsFile(); if (f && (!f.type || f.type.startsWith("image/"))) return f; }
-    return [...(dt?.files || [])].find(f => !f.type || f.type.startsWith("image/")) || null;
+    const fs = [];
+    for (const it of dt?.items || []) if (it.kind === "file") { const f = it.getAsFile(); if (f && (!f.type || f.type.startsWith("image/"))) fs.push(f); }
+    for (const f of dt?.files || []) if ((!f.type || f.type.startsWith("image/")) && !fs.includes(f)) fs.push(f);
+    return fs.find(f => f.type === "image/png") || fs[0] || null;
   };
   // Pegar: en Fotos mantenés apretada la prenda, tocás "Copiar" y acá "Pegar imagen".
   paso.querySelector(".pegar").onclick = async () => {
     avisoPegar.textContent = "";
     try {
-      for (const item of await navigator.clipboard.read()) {
-        const tipo = item.types.find(t => t.startsWith("image/")) || item.types.find(t => /png|jpe?g|heic|tiff|image/i.test(t));
-        if (tipo) { await pegado(await item.getType(tipo)); return; }
-      }
+      const items = await navigator.clipboard.read();
+      for (const pref of [/^image\/png$/, /^image\//, /png|jpe?g|heic|tiff|image/i])
+        for (const item of items) {
+          const tipo = item.types.find(t => pref.test(t));
+          if (tipo) { await pegado(await item.getType(tipo)); return; }
+        }
     } catch (e) {}
     // El iPhone a veces no deja leerlo directo: se pega a mano en este recuadro.
     zona.hidden = false; zona.focus();
@@ -1017,7 +1066,7 @@ document.getElementById("textoSig").onclick = async () => {
   nueva.desc = descInput.value.trim();
   if (nueva.textoTipo) {
     const t = (await modP).tipoInfo(nueva.textoTipo);
-    Object.assign(nueva, { tipo: t[0], slot: t[2], grupo: t[3] });
+    Object.assign(nueva, { tipo: t[0], slot: t[2], grupo: t[3], temporada: null });
     document.getElementById("nombrePrenda").value = capital(nueva.desc);
     mostrarPaso("nombre");
   } else document.getElementById("nombrePrenda").value = capital(nueva.desc), mostrarPaso("nombre");
@@ -1062,7 +1111,7 @@ async function pintarTipos() {
       if (s2 !== sl || g2 !== gr || (pf !== "a" && pf !== p)) continue;
       const b = document.createElement("button"); b.textContent = nombre;
       b.onclick = () => {
-        Object.assign(nueva, { tipo, slot: sl, grupo: gr });
+        Object.assign(nueva, { tipo, slot: sl, grupo: gr, temporada: null });
         document.getElementById("nombrePrenda").value = nombre;
         mostrarPaso("frente");
       };
@@ -1076,7 +1125,7 @@ document.getElementById("guardarPrenda").onclick = async () => {
   const m = await modP;
   const p = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), creada: Date.now(),
-    tipo: nueva.tipo, slot: nueva.slot, grupo: nueva.grupo,
+    tipo: nueva.tipo, slot: nueva.slot, grupo: nueva.grupo, temporada: nueva.temporada || TEMP_TIPO[nueva.tipo] || "todo",
     nombre: document.getElementById("nombrePrenda").value.trim() || m.tipoInfo(nueva.tipo)[1],
     frente: nueva.frente ? await m.aBlob(nueva.frente) : null, espalda: nueva.espalda ? await m.aBlob(nueva.espalda) : null,
     color: colorIn.value, estampa: nueva.estampa || null, usaEstampa: estIn.checked, desc: nueva.desc || null,
@@ -1160,7 +1209,7 @@ function hojaOutfit(o) {
   abrirHoja();
 }
 function ponerOutfit(o) {
-  Object.assign(estado, o.grupos || {}); guardar();
+  temporadaPara(o); guardar(); pintarTemporada();
   for (const slot of SLOTS) {
     const items = itemsDe(slot), i = items.findIndex(p => p.id && p.id === o.prendas[slot.id]);
     indice[claveIdx(slot)] = i >= 0 ? i : 0;
@@ -1285,7 +1334,7 @@ document.getElementById("sugerir").onclick = async () => {
   }
   const grupoClima = { piernas: c ? (c.max >= 24 ? "verano" : "invierno") : null, torso: c ? (c.max < 17 ? "abrigos" : "remeras") : null };
   const opciones = SLOTS.map(slot => {
-    const propias = PROPIAS.filter(p => p.slot === slot.id && !p.noDisponible);
+    const propias = PROPIAS.filter(p => p.slot === slot.id && !p.noDisponible && enTemporada(p));
     if (!propias.length) return [null];
     return slot.id === "cabeza" ? [{ nada: true }, ...propias] : propias;
   });
@@ -1298,7 +1347,6 @@ document.getElementById("sugerir").onclick = async () => {
       puntos += Math.min(afin[p.id] || 0, 6) * 0.6;
       if (p.color && fav.some(f => distColor(f, p.color) < 70)) puntos += 1;
       const u = ultimoUso(p.id); if (u > hace(3)) puntos -= 2.5;
-      if (grupoClima[p.slot] && p.grupo && p.grupo !== grupoClima[p.slot]) puntos -= 1.2;
     }
     for (let i = 0; i < reales.length; i++) for (let j = i + 1; j < reales.length; j++) {
       puntos += Math.min(par[clave(reales[i].id, reales[j].id)] || 0, 4) * 0.3;
@@ -1311,7 +1359,6 @@ document.getElementById("sugerir").onclick = async () => {
   }
   SLOTS.forEach((slot, n) => {
     const p = mejor.combo[n]; if (!p) return;
-    if (p.grupo) estado[slot.id] = p.grupo;
   });
   guardar();
   SLOTS.forEach((slot, n) => {
