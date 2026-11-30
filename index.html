@@ -148,6 +148,8 @@
   .ia-estado img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; }
   .ia-estado p { font-size: 14px; color: var(--texto); }
   #resultadoHF { width: 100%; border-radius: 16px; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+  .foto-ia { width: 100%; max-height: 46vh; object-fit: contain; border-radius: 14px; margin: 8px 0 4px; }
+  .foto-ia[hidden] { display: none; }
   .fila-ia { display: flex; gap: 8px; margin-top: 12px; } .fila-ia[hidden] { display: none; } .fila-ia > * { flex: 1; margin: 0; }
   .guia-foto { display: flex; gap: 12px; align-items: center; background: #fff; border-radius: 14px; padding: 12px; margin: 8px 0 12px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
   .guia-dibujo { flex: none; width: 104px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -319,7 +321,8 @@
   <div id="probarListo" hidden>
     <div class="ia-estado"><img id="lamina" alt="Tu foto y las prendas"><p id="estadoHF">Preparando…</p></div>
     <img id="resultadoHF" alt="Tu outfit puesto" hidden>
-    <div class="fila-ia" id="iaAcciones" hidden><button class="guardar" id="guardarIA">Guardar imagen</button><button class="sec" id="reintentarIA">Probar de nuevo</button></div>
+    <div class="fila-ia" id="iaAcciones" hidden><button class="guardar" id="favIA">♥ Guardar look</button><button class="sec" id="guardarIA">Guardar imagen</button></div>
+    <div class="fila-ia" id="iaAcciones2" hidden><button class="sec" id="reintentarIA">Probar de nuevo</button><button class="sec" id="volverIA">Volver al placard</button></div>
     <div id="iaRespaldo" hidden>
       <p class="nota">Las IAs gratis automáticas están ocupadas o no aceptan esta prenda. Probalo en Gemini: tocá el botón, elegí Gemini y pegá el texto, que ya queda copiado.</p>
       <button class="guardar" id="compartirIA">Abrir en Gemini</button>
@@ -538,7 +541,7 @@ async function probarAuto() {
   const m = await modP, ia = await modIA;
   const est = document.getElementById("estadoHF"), out = document.getElementById("resultadoHF");
   const acc = document.getElementById("iaAcciones"), resp = document.getElementById("iaRespaldo");
-  out.hidden = true; acc.hidden = true; resp.hidden = true; document.getElementById("avisoIA").textContent = "";
+  out.hidden = true; acc.hidden = true; resp.hidden = true; document.getElementById("iaAcciones2").hidden = false; document.getElementById("avisoIA").textContent = "";
   document.querySelectorAll(".btn-agregar-ia").forEach(x => x.remove());
   const yo = await m.leerAjuste("miFoto");
   document.getElementById("probarSinFoto").hidden = !!yo;
@@ -558,7 +561,7 @@ async function probarAuto() {
   est.textContent = "Probándote el outfit… puede tardar un minuto.";
   try {
     const r = await ia.probarHF(yo, torso, t => est.textContent = t);
-    out.src = r.url; out.hidden = false; acc.hidden = false;
+    out.src = r.url; out.hidden = false; acc.hidden = false; document.getElementById("favIA").disabled = false; document.getElementById("favIA").textContent = "♥ Guardar look";
     est.textContent = "¡Listo!";
     resultadoBlob = await (await fetch(r.url)).blob().catch(() => null);
   } catch (e) {
@@ -568,6 +571,23 @@ async function probarAuto() {
 }
 document.getElementById("probarIA").onclick = () => { irA("probar", "Probármelo con IA"); probarAuto(); };
 document.getElementById("reintentarIA").onclick = probarAuto;
+document.getElementById("volverIA").onclick = () => irA("app", "Placard");
+// Guardar el look probado con IA en favoritos, con la foto generada
+document.getElementById("favIA").onclick = async () => {
+  const sel = seleccion(), prendas = {};
+  for (const [z, p] of Object.entries(sel)) prendas[z] = p && p.id ? p.id : null;
+  const img = document.getElementById("resultadoHF");
+  const blob = resultadoBlob || await (await fetch(img.src)).blob().catch(() => null);
+  const clave = JSON.stringify(prendas);
+  let o = outfits.find(x => JSON.stringify(x.prendas) === clave);
+  const conFoto = async o => { if (blob) await (await modP).guardarAjuste("ia-" + o.id, blob); };
+  const b = document.getElementById("favIA");
+  if (o) { o.fav = true; guardarOutfits(); await conFoto(o); b.textContent = "♥ Guardado"; b.disabled = true; aviso("Guardado en tus favoritos"); return; }
+  o = { id: Date.now().toString(36), fecha: Date.now(), prendas, grupos: { ...estado }, estilos: [], fav: true };
+  await conFoto(o);
+  hojaEstiloNuevo(o);
+  b.textContent = "♥ Guardado"; b.disabled = true;
+};
 document.getElementById("guardarIA").onclick = async () => {
   const img = document.getElementById("resultadoHF");
   const blob = resultadoBlob || await (await fetch(img.src)).blob();
@@ -1009,16 +1029,16 @@ function chipsEstilos(cont, elegidos) {
 }
 // Al guardar: te pregunta el estilo (se puede saltear)
 function hojaEstiloNuevo(o) {
-  const elegidos = new Set(); let fav = false;
+  const elegidos = new Set(); let fav = !!o.fav;
   hojaPanel.innerHTML = `<h3>¿Qué estilo es este outfit?</h3><p class="sub">Elegí uno o varios. Lo podés cambiar después en Perfil.</p>
     <div class="chips" id="hojaChips"></div>
-    <div class="chips" style="margin-top:12px"><button type="button" id="hojaFav" aria-pressed="false">♡ Favorito</button></div>
+    <div class="chips" style="margin-top:12px"><button type="button" id="hojaFav" aria-pressed="${fav}">${fav ? "♥" : "♡"} Favorito</button></div>
     <div class="fila-btn"><button id="hojaSaltear">Saltear</button><button class="pri" id="hojaOk">Guardar</button></div>`;
   chipsEstilos(document.getElementById("hojaChips"), elegidos);
   const bf = document.getElementById("hojaFav");
   bf.onclick = () => { fav = !fav; bf.setAttribute("aria-pressed", String(fav)); bf.textContent = (fav ? "♥" : "♡") + " Favorito"; };
   const fin = conEstilo => {
-    o.estilos = conEstilo ? [...elegidos] : []; o.fav = conEstilo ? fav : false;
+    o.estilos = conEstilo ? [...elegidos] : []; o.fav = conEstilo ? fav : !!o.fav;
     outfits.unshift(o); guardarOutfits(); cerrarHoja(); pintarOutfitsPerfil();
     aviso("Look guardado");
   };
@@ -1031,12 +1051,14 @@ function hojaOutfit(o) {
   const elegidos = new Set(o.estilos || []);
   const usos = usosDe(o);
   hojaPanel.innerHTML = `<h3><span>Outfit del ${fechaCorta(o.fecha)}</span><button class="corazon" id="hojaFav"></button></h3>
+    <img class="foto-ia" id="hojaFotoIA" hidden alt="Tu look probado con IA">
     <p class="sub">${usos.length ? `Lo usaste ${usos.length} ${usos.length === 1 ? "vez" : "veces"}, la última el ${fechaCorta(usos[usos.length - 1])}.` : "Todavía no lo marcaste como usado."}</p>
     <div class="chips" id="hojaChips"></div>
     <div class="fila-btn"><button id="hojaPoner">Ponérmelo</button><button id="hojaUse">Lo usé hoy</button></div>
     <div class="fila-btn"><button id="hojaCompartir">Compartir imagen</button><button class="peligro" id="hojaBorrar">Borrar</button></div>
     <div class="fila-btn"><button class="pri" id="hojaOk">Listo</button></div>`;
   chipsEstilos(document.getElementById("hojaChips"), elegidos);
+  modP.then(m => m.leerAjuste("ia-" + o.id)).then(b => { const im = document.getElementById("hojaFotoIA"); if (b && im) { im.src = URL.createObjectURL(b); im.hidden = false; } });
   const bf = document.getElementById("hojaFav");
   const pintaFav = () => { bf.textContent = o.fav ? "♥" : "♡"; bf.setAttribute("aria-label", o.fav ? "Quitar de favoritos" : "Marcar como favorito"); };
   pintaFav(); bf.onclick = () => { o.fav = !o.fav; pintaFav(); };
@@ -1047,7 +1069,7 @@ function hojaOutfit(o) {
   document.getElementById("hojaCompartir").onclick = () => { guardarCambios(); compartirOutfit(o); };
   const bb = document.getElementById("hojaBorrar");
   bb.onclick = () => {
-    if (bb.dataset.seguro) { outfits.splice(outfits.indexOf(o), 1); guardarOutfits(); cerrarHoja(); pintarOutfitsPerfil(); return; }
+    if (bb.dataset.seguro) { outfits.splice(outfits.indexOf(o), 1); guardarOutfits(); cerrarHoja(); pintarOutfitsPerfil(); modP.then(m => m.guardarAjuste("ia-" + o.id, null)); return; }
     bb.dataset.seguro = "1"; bb.textContent = "¿Seguro? Tocá de nuevo";
   };
   abrirHoja();
