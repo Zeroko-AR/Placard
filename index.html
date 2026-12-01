@@ -2270,7 +2270,7 @@ function pintarClima() {
   b.textContent = clima ? `${CODIGOS(clima.codigo)} ${Math.round(clima.min)}° / ${Math.round(clima.max)}°` : "☀ Ver clima";
 }
 async function traerClima(preguntar) {
-  if (clima && Date.now() - clima.cuando < 3 * 3600e3) return clima;
+  if (clima && clima.ahora != null && Date.now() - clima.cuando < 30 * 60e3) return clima;
   let ub = JSON.parse(localStorage.getItem("placard-ubicacion") || "null");
   if (!ub) {
     if (!preguntar || !navigator.geolocation) return null;
@@ -2280,9 +2280,9 @@ async function traerClima(preguntar) {
     localStorage.setItem("placard-ubicacion", JSON.stringify(ub));
   }
   try {
-    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ub.lat}&longitude=${ub.lon}&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto&forecast_days=1`);
-    const d = (await r.json()).daily;
-    clima = { cuando: Date.now(), max: d.temperature_2m_max[0], min: d.temperature_2m_min[0], codigo: d.weather_code[0] };
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ub.lat}&longitude=${ub.lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto&forecast_days=1`);
+    const j = await r.json(), d = j.daily, ac = j.current || {};
+    clima = { cuando: Date.now(), ahora: ac.temperature_2m, max: d.temperature_2m_max[0], min: d.temperature_2m_min[0], codigo: ac.weather_code ?? d.weather_code[0] };
     localStorage.setItem("placard-clima", JSON.stringify(clima)); pintarClima();
     return clima;
   } catch (e) { return clima; }
@@ -2351,7 +2351,7 @@ document.getElementById("sugerir").onclick = async () => {
   const nota = document.getElementById("notaSugerencia");
   const fresco = c ? (c.max >= 24 ? "algo fresco" : c.max < 17 ? "algo abrigado" : "algo cómodo") : null;
   nota.innerHTML = c ? `<span class="ic"></span> <b></b> · <span class="tx"></span>` : `<span class="ic">✨</span> <span class="tx"></span>`;
-  if (c) { nota.querySelector(".ic").textContent = CODIGOS(c.codigo); nota.querySelector("b").textContent = `${Math.round(c.max)}° hoy`; }
+  if (c) { nota.querySelector(".ic").textContent = CODIGOS(c.codigo); nota.querySelector("b").textContent = c.ahora != null ? `${Math.round(c.ahora)}° ahora · máx ${Math.round(c.max)}°` : `${Math.round(c.max)}° hoy`; }
   nota.querySelector(".tx").textContent = c
     ? capital(fresco) + (razones.length ? " con " + razones.join(" y ") + "." : " con tu placard.")
     : (razones.length ? "Con " + razones.join(" y ") + "." : "Una combinación nueva con tu placard.");
