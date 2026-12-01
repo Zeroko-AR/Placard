@@ -116,6 +116,14 @@ export async function probarHF(fotoYo, prenda, alEstado = () => {}, abajo = null
 const PUTER = "https://js.puter.com/v2/";
 const MODELOS_PUTER = ["google/gemini-2.5-flash-image", "google/gemini-3.1-flash-image"];
 let puterListo = null;
+const FONDOS = {
+  "": "Fondo blanco liso, luz de estudio suave.",
+  calle: "Fondo: una calle de ciudad de día, como foto de street style, con luz natural.",
+  playa: "Fondo: una playa con arena y mar, de día, con luz de sol natural.",
+  "montaña": "Fondo: un paisaje de montaña al aire libre, con luz natural.",
+  parque: "Fondo: un parque verde con árboles, de día, con luz natural.",
+  fiesta: "Fondo: un salón de fiesta de noche, con luces cálidas desenfocadas."
+};
 function cargarPuter() {
   if (!puterListo) puterListo = new Promise((ok, mal) => {
     if (window.puter) return ok(window.puter);
@@ -140,7 +148,7 @@ async function aJpeg(blob, max = 1400) {
   const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
   return new Promise(ok => c.toBlob(ok, "image/jpeg", 0.9));
 }
-export async function generarPuter(fotoYo, prendas, alEstado = () => {}) {
+export async function generarPuter(fotoYo, prendas, alEstado = () => {}, fondo = "") {
   const p = await cargarPuter();
   if (!p.auth.isSignedIn()) throw new Error("sin-cuenta");
   const imgs = [await aJpeg(fotoYo)];
@@ -150,7 +158,7 @@ export async function generarPuter(fotoYo, prendas, alEstado = () => {}) {
 ${lista}
 
 Generá una foto realista mía, de cuerpo entero y de frente, vistiendo exactamente esas prendas (mismos colores, estampados, logos y detalles), incluyendo gorra y calzado si están.
-Mantené mi cara, mi cuerpo, mis proporciones y mi pose. Fondo blanco liso, luz de estudio suave. Formato vertical.`;
+Mantené mi cara, mi cuerpo, mis proporciones y mi pose. ${FONDOS[fondo] || FONDOS[""]} Formato vertical.`;
   let ultimo;
   for (const model of MODELOS_PUTER) {
     try {

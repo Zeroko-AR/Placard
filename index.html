@@ -32,9 +32,9 @@
   .item img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.15)); }
   .item.con-rotulo { flex-direction: column; gap: 2px; }
   .item.con-rotulo img { min-height: 0; flex: 1; }
-  .item.real img { transform: translateY(-6px) perspective(500px) rotateX(6deg); filter: drop-shadow(3px 6px 5px rgba(28,42,74,.28)) brightness(1.03); }
+  .item.real img { transform: translateY(-6px) perspective(500px) rotateX(6deg); filter: drop-shadow(4px 8px 6px rgba(20,30,55,.40)) brightness(1.03); }
   .item.real .rotulo { position: relative; z-index: 2; }
-  .item .piso { flex: none; width: 55%; height: 10px; margin-top: -6px; border-radius: 50%; background: radial-gradient(closest-side, rgba(28,42,74,.30), transparent); }
+  .item .piso { flex: none; width: 55%; height: 10px; margin-top: -6px; border-radius: 50%; background: radial-gradient(closest-side, rgba(20,30,55,.42), transparent); }
   #hojaGenerar { display: block; width: 100%; margin: 8px 0; padding: 10px; border-radius: 14px; border: 2px dashed var(--pri); background: #fff; color: var(--pri); font: inherit; font-weight: 600; }
   #hojaGenerar[hidden] { display: none; }
   .fila-foto { display: flex; gap: 8px; align-items: stretch; } .fila-foto > * { flex: 1; margin-top: 0 !important; } .fila-foto .pegar { color: var(--pri) !important; border: 2px solid var(--pri) !important; font: inherit; font-weight: 600; }
@@ -109,7 +109,7 @@
   .it-varias .chips-tipo button, .it-varias .mas-tipos { font-size: 11.5px; padding: 4px 8px; }
   .guardar-todas { position: sticky; bottom: 8px; width: 100%; padding: 13px; border: 0; border-radius: 18px; background: var(--sec); color: #fff; font: inherit; font-weight: 700; margin-top: 6px; }
   .guardar-todas:disabled { opacity: .5; }
-  .tarjeta img.real { filter: drop-shadow(3px 5px 4px rgba(28,42,74,.25)); }
+  .tarjeta img.real { filter: drop-shadow(3px 6px 5px rgba(20,30,55,.36)); }
   .rotulo { flex: none; font-size: 11px; font-weight: 600; color: var(--texto); background: rgba(255,255,255,.75); padding: 1px 8px; border-radius: 10px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ph { width: 55%; height: 80%; max-height: 100%; background: #e2e2e2; border-radius: 10px; display: flex; align-items: center;
         justify-content: center; text-align: center; color: #888; font-size: 12px; padding: 6px; }
@@ -155,7 +155,7 @@
                   padding: 14px 20px; font-size: 16px; color: #333; }
   .panel button[aria-current="page"] { background: #eee; font-weight: 600; }
   .vista[hidden] { display: none !important; }
-  #medidas, #perfilVista, #calendario, #estadisticas, #valija, #deseos, #varias { flex: 1; overflow-y: auto; padding: 4px 16px 24px; }
+  #medidas, #perfilVista, #misOutfits, #calendario, #estadisticas, #valija, #deseos, #varias { flex: 1; overflow-y: auto; padding: 4px 16px 24px; }
   #medidas p, #perfilVista p { font-size: 13px; color: #666; margin-bottom: 12px; }
   .campo { display: flex; align-items: center; justify-content: space-between; background: #fff;
            border: 1px solid #ddd; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
@@ -181,6 +181,25 @@
   .tarjeta .cuadro img { width: 86%; height: 86%; aspect-ratio: auto; object-fit: contain; }
   .mas-btn { margin-left: auto; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--sec); color: #fff; font-size: 26px; line-height: 1; font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
   .mas-btn[hidden] { display: none; }
+  .bienvenida { position: fixed; inset: 0; z-index: 70; overflow-y: auto; display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: calc(28px + env(safe-area-inset-top)) 24px calc(22px + env(safe-area-inset-bottom)); background: linear-gradient(160deg, var(--f1), var(--f2) 50%, var(--f3)); color: var(--texto); }
+  .bienvenida[hidden] { display: none; }
+  .bv-ico { width: 76px; height: 76px; border-radius: 20px; box-shadow: 0 6px 18px rgba(0,0,0,.15); }
+  .bienvenida h1 { font-size: 26px; margin: 16px 0 4px; }
+  .bv-lead { font-size: 16px; color: color-mix(in srgb, var(--texto) 75%, #fff); margin: 0 0 16px; }
+  .bv-lbl { align-self: flex-start; font-weight: 700; font-size: 14px; margin: 6px 0 6px; } .bv-lbl small { font-weight: 500; color: #889; }
+  .bienvenida input { width: 100%; padding: 13px 14px; border-radius: 16px; border: 2px solid #c8d3ea; font: inherit; font-size: 17px; margin-bottom: 8px; background: #fff; color: var(--texto); }
+  .bienvenida .perfil { width: 100%; margin: 0 0 8px; }
+  .bienvenida .chips { justify-content: flex-start; width: 100%; }
+  .bienvenida .chips button { font-size: 15px; padding: 9px 14px; }
+  .bienvenida .chips button[aria-pressed="true"] { background: var(--sec); border-color: var(--sec); color: #fff; }
+  .bv-esp { flex: 1; min-height: 18px; }
+  .bv-empezar { width: 100%; padding: 15px; font-size: 18px; font-weight: 700; color: #fff; border: 0; }
+  .bv-copia { margin-top: 10px; border: 0; background: none; color: var(--pri); font: inherit; font-weight: 700; font-size: 15px; padding: 8px; }
+  body.oscuro .bienvenida { background: var(--bg); color: var(--t1); }
+  body.oscuro .bienvenida input { background: var(--card2); border-color: var(--linea); color: var(--t1); }
+  body.oscuro .bienvenida .chips button[aria-pressed="true"] { background: var(--pri); color: var(--sobre); }
+  body.oscuro .bv-empezar { color: var(--sobre); } body.oscuro .bv-lead { color: var(--t2); }
   .fx-temp { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 50; }
   .ayuda-btn { margin-left: auto; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--pri); background: #fff; color: var(--pri); font-size: 20px; font-weight: 800; flex: none; }
   .ayuda-btn[hidden] { display: none; }
@@ -254,6 +273,19 @@
   #resultadoHF[hidden] { display: none; }
   .foto-ia { width: 100%; max-height: 46vh; object-fit: contain; border-radius: 14px; margin: 8px 0 4px; }
   .foto-ia[hidden] { display: none; }
+  .otras-ia { margin-top: 14px; background: #fff; border-radius: 16px; padding: 0 14px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  .otras-ia[hidden] { display: none; }
+  .otras-ia summary { list-style: none; padding: 13px 0; font-weight: 600; color: var(--texto); display: flex; justify-content: space-between; cursor: pointer; }
+  .otras-ia summary::-webkit-details-marker { display: none; }
+  .otras-ia[open] summary .flechita { transform: rotate(180deg); }
+  .otras-ia[open] { padding-bottom: 14px; } .otras-ia .nota { margin-top: 0; }
+  .fondo-ia { margin: 4px 0 10px; } .lbl-fondo { font-size: 13px; font-weight: 700; color: var(--texto); margin: 0 0 6px; } .lbl-fondo small { font-weight: 500; color: #889; }
+  .chips-fondo { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .chips-fondo::-webkit-scrollbar { display: none; }
+  .chips-fondo button { white-space: nowrap; }
+  .chips-fondo button[aria-pressed="true"] { background: var(--pri); border-color: var(--pri); color: #fff; }
+  body.oscuro .otras-ia { background: var(--card); border: 1px solid var(--linea); box-shadow: none; }
+  body.oscuro .lbl-fondo small { color: var(--t3); }
+  body.oscuro .chips-fondo button[aria-pressed="true"] { background: var(--pri); color: var(--sobre); }
   .fila-ia { display: flex; gap: 8px; margin-top: 12px; } .fila-ia[hidden] { display: none; } .fila-ia > * { flex: 1; margin: 0; }
   .guia-foto { display: flex; gap: 12px; align-items: center; background: #fff; border-radius: 14px; padding: 12px; margin: 8px 0 12px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
   .guia-dibujo { flex: none; width: 104px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -274,6 +306,20 @@
   .hoja-panel .fila-btn .peligro { border-color: #e66; color: #c33; }
   .corazon { border: 0; background: none; font-size: 26px; color: #ff4d6d; padding: 0 4px; }
   .grilla-outfits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  #misOutfits .grilla-outfits { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+  .tarj-outfit { min-width: 0; background: #fff; border: 0; border-radius: 16px; overflow: hidden; padding: 0; position: relative; text-align: left; box-shadow: 0 1px 4px rgba(0,0,0,.07); font: inherit; color: var(--texto); }
+  .to-img { aspect-ratio: 3 / 4; background: #f1f3f7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px; }
+  .to-img.con-ia { padding: 0; } .to-img img.ia { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; object-position: top; filter: none; }
+  .to-img img { max-width: 72%; min-height: 0; object-fit: contain; filter: drop-shadow(2px 4px 4px rgba(20,30,55,.3)); }
+  .to-img .i-cabeza { max-height: 14%; } .to-img .i-torso { max-height: 34%; } .to-img .i-piernas { max-height: 38%; } .to-img .i-calzado { max-height: 13%; }
+  .tarj-outfit .cor { position: absolute; top: 8px; right: 8px; left: auto; width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.9); display: flex; align-items: center; justify-content: center; color: #ff4d6d; font-size: 14px; }
+  .to-pie { padding: 8px 10px 10px; } .to-pie b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .to-pie small { display: block; font-size: 11.5px; color: #889; }
+  .to-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; } .to-tag { background: var(--f2); color: var(--pri); border-radius: 10px; padding: 1px 8px; font-size: 11px; font-weight: 700; }
+  body.oscuro .tarj-outfit { background: var(--card); border: 1px solid var(--linea); box-shadow: none; color: var(--t1); }
+  body.oscuro .to-img { background: var(--card2); } body.oscuro .to-pie small { color: var(--t3); }
+  body.oscuro .to-tag { background: color-mix(in srgb, var(--pri) 18%, var(--card)); color: var(--pri); }
+  body.oscuro .to-img img:not(.ia) { filter: drop-shadow(3px 6px 6px rgba(0,0,0,.7)); } body.oscuro .tarj-outfit .cor { background: rgba(0,0,0,.55); }
   .mini-outfit { background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.1); padding: 10px 4px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative; border: 0; }
   .mini-outfit img { max-width: 80%; object-fit: contain; }
   .mini-outfit .i-cabeza { max-height: 18px; } .mini-outfit .i-torso { max-height: 44px; } .mini-outfit .i-piernas { max-height: 48px; } .mini-outfit .i-calzado { max-height: 16px; }
@@ -497,6 +543,9 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
   body.oscuro .toast { background: rgba(212,168,90,.95); color: var(--sobre); }
   body.oscuro .flecha { color: var(--pri); }
   body.oscuro .pill { background: var(--card); color: var(--t1); border-color: var(--linea); }
+  body.oscuro .item.real img { filter: drop-shadow(4px 10px 8px rgba(0,0,0,.75)); }
+  body.oscuro .item .piso { background: radial-gradient(closest-side, rgba(0,0,0,.7), transparent); }
+  body.oscuro .tarjeta img.real { filter: drop-shadow(3px 7px 6px rgba(0,0,0,.7)); }
   body.oscuro .pill.fuerte { background: var(--pri); color: var(--sobre); }
   body.oscuro .puntos.chicos .todos { color: var(--t1); box-shadow: 0 0 0 1.5px var(--linea); }
   body.oscuro .puntos.chicos .todos[aria-pressed="true"] { background: var(--pri); color: var(--sobre); box-shadow: none; }
@@ -508,6 +557,20 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
   <h1 id="tituloVista">Vestite</h1>
   <button class="ayuda-btn" id="btnAyuda" aria-label="Cómo se hace">?</button>
   <button class="mas-btn" id="btnAgregar" aria-label="Agregar prenda" hidden>+</button>
+</div>
+<div class="bienvenida" id="bienvenida" hidden>
+  <img class="bv-ico" id="bvIco" src="iconos/hombre-192.png" alt="">
+  <h1>¡Hola! Bienvenido a Vestite</h1>
+  <p class="bv-lead">Contanos un poco de vos para empezar.</p>
+  <label class="bv-lbl" for="bvNombre">¿Cómo te llamás?</label>
+  <input id="bvNombre" type="text" maxlength="30" placeholder="Tu nombre" autocomplete="given-name">
+  <p class="bv-lbl">La app es para</p>
+  <div class="perfil" id="bvGenero"><button type="button" data-perfil="hombre" aria-pressed="true">Hombre</button><button type="button" data-perfil="mujer" aria-pressed="false">Mujer</button></div>
+  <p class="bv-lbl">¿Cuál es tu estilo? <small>Podés elegir varios</small></p>
+  <div class="chips" id="bvEstilos"></div>
+  <div class="bv-esp"></div>
+  <button class="guardar bv-empezar" id="bvEmpezar">Empezar</button>
+  <button class="bv-copia" id="bvCopia">Ya tengo una copia de seguridad</button>
 </div>
 <div class="guia-fondo" id="guia" hidden><div class="guia-hoja" role="dialog" aria-label="Paso a paso">
   <button class="guia-x" id="guiaX" aria-label="Cerrar">&times;</button>
@@ -524,6 +587,7 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
 <nav class="panel" id="panel" aria-label="Menú">
   <button data-vista="app" aria-current="page">Vestite</button>
   <button data-vista="misprendas">Mis prendas</button>
+  <button data-vista="misOutfits">Mis outfits</button>
   <button data-vista="perfilVista">Perfil</button>
   <button data-vista="deseos">Lista de deseos</button>
   <button data-vista="valija">Valija</button>
@@ -591,14 +655,16 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
   <div id="probarListo" hidden>
     <div class="ia-estado"><img id="lamina" alt="Tu foto y las prendas"><p id="estadoHF">Preparando…</p></div>
     <img id="resultadoHF" alt="Tu outfit puesto" hidden>
-    <div id="iaPuter" hidden><button class="guardar" id="btnPuter">✨ Generar con Gemini</button><p class="nota">La primera vez te pide entrar con una cuenta gratis de Puter (se crea en un minuto). Después sale solo, sin salir de Vestite.</p></div>
+    <div id="iaPuter" hidden>
+      <div class="fondo-ia"><p class="lbl-fondo">Fondo <small>(opcional)</small></p><div class="chips chips-fondo" id="fondoIA"><button type="button" data-f="">⬜ Liso</button><button type="button" data-f="calle">🏙️ Calle</button><button type="button" data-f="playa">🏖️ Playa</button><button type="button" data-f="montaña">🏔️ Montaña</button><button type="button" data-f="parque">🌳 Parque</button><button type="button" data-f="fiesta">🎉 Fiesta</button></div></div>
+      <button class="guardar" id="btnPuter">✨ Generar con Gemini</button><p class="nota" id="notaPuter">La primera vez te pide entrar con una cuenta gratis de Puter (se crea en un minuto). Después sale solo, sin salir de Vestite.</p></div>
     <div class="fila-ia" id="iaAcciones" hidden><button class="guardar" id="favIA">♥ Guardar look</button><button class="sec" id="guardarIA">Guardar imagen</button></div>
     <div class="fila-ia" id="iaAcciones2" hidden><button class="sec" id="reintentarIA">Probar de nuevo</button><button class="sec" id="volverIA">Volver al placard</button></div>
-    <div id="iaRespaldo" hidden>
-      <p class="nota" id="notaGemini">O a mano, con la app de IA que quieras: 1) tocá <b>Abrir en IA</b>, elegí la app y pegá el texto, que ya queda copiado; 2) mantené apretada la imagen que te hace y tocá <b>Copiar</b>; 3) volvé acá y tocá <b>Pegar resultado</b>.</p>
+    <details class="otras-ia" id="iaRespaldo" hidden><summary>Otras formas de hacerlo <span class="flechita">▾</span></summary>
+      <p class="nota" id="notaGemini">Con la app de IA que quieras (Gemini, ChatGPT…): 1) tocá <b>Abrir en IA</b>, elegí la app y pegá el texto, que ya queda copiado; 2) mantené apretada la imagen que te hace y tocá <b>Copiar</b>; 3) volvé acá y tocá <b>Pegar resultado</b>.</p>
       <div class="fila-ia"><button class="guardar" id="compartirIA">Abrir en IA</button><button class="sec" id="pegarIA">📋 Pegar resultado</button></div>
       <div class="zona-pegar" id="zonaIA" contenteditable="true" hidden inputmode="none">Mantené apretado acá y tocá <b>Pegar</b></div>
-    </div>
+    </details>
     <p class="aviso" id="avisoIA"></p>
     <p class="nota">Tu foto y las prendas se mandan a la IA (Gemini vía Puter, o servicios gratis) solo para generar la imagen.</p>
   </div>
@@ -631,6 +697,9 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
   <div id="calGrilla"></div>
 </section>
 <section id="estadisticas" class="vista" hidden><div id="estCont"></div></section>
+<section id="misOutfits" class="vista" hidden>
+  <div class="chips filtros" id="filtroOutfits"></div><div class="grilla-outfits" id="perfilOutfits"></div>
+</section>
 <section id="perfilVista" class="vista" hidden>
   <div class="pcard">
     <div class="yo"><div class="avatar" id="avatar">?</div>
@@ -644,7 +713,6 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
     <div class="perfil" id="tema"><button data-tema="auto">Automático</button><button data-tema="claro">Claro</button><button data-tema="oscuro">Oscuro</button></div>
     <p class="nota">Automático sigue al iPhone: si está en modo oscuro, Vestite se pone grafito y dorado.</p>
   </div>
-  <div class="pcard"><h3>Mis outfits</h3><div class="chips filtros" id="filtroOutfits"></div><div class="grilla-outfits" id="perfilOutfits"></div></div>
   <div class="pcard"><h3>Mis estilos</h3><div class="chips" id="estilos"></div></div>
   <div class="pcard"><h3>Colores que más uso</h3><div class="puntos" id="coloresFav"></div></div>
   <div class="pcard"><h3>Mis medidas</h3>
@@ -939,7 +1007,10 @@ async function probarAuto() {
   laminaActual = await ia.armarLamina(yo, sel); textoActual = ia.textoPedido(sel);
   document.getElementById("lamina").src = URL.createObjectURL(laminaActual);
   resp.hidden = false; // "Abrir en IA" y "Pegar resultado" siempre a mano
-  if (await ia.puterConectado()) return correrPuter(yo, sel);
+  pintarFondoIA();
+  const conectado = await ia.puterConectado();
+  document.getElementById("notaPuter").hidden = conectado;
+  if (conectado) return correrPuter(yo, sel);
   document.getElementById("iaPuter").hidden = false;
   est.textContent = "Tocá ✨ Generar con Gemini para verte con el look completo.";
 }
@@ -948,15 +1019,20 @@ async function correrPuter(yo, sel) {
   const ia = await modIA, est = document.getElementById("estadoHF");
   document.getElementById("iaPuter").hidden = true;
   try {
-    const blob = await ia.generarPuter(yo, sel, t => est.textContent = t);
+    const blob = await ia.generarPuter(yo, sel, t => est.textContent = t, fondoLook());
     mostrarResultadoIA(blob);
     est.textContent = "¡Listo! Tu look hecho con Gemini.";
+    document.getElementById("btnPuter").textContent = "✨ Generar otra vez"; document.getElementById("iaPuter").hidden = false; document.getElementById("notaPuter").hidden = true;
   } catch (e) {
     if (e.message === "sin-cuenta") { document.getElementById("iaPuter").hidden = false; est.textContent = "Tocá ✨ Generar con Gemini y entrá con tu cuenta de Puter."; return; }
     aviso("Gemini no pudo esta vez: " + e.message.slice(0, 80));
     correrHF(yo);
   }
 }
+// Fondo opcional para la imagen con Gemini ("" = liso)
+const fondoLook = () => localStorage.getItem("placard-fondoIA") || "";
+function pintarFondoIA() { document.querySelectorAll("#fondoIA button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === fondoLook()))); }
+document.querySelectorAll("#fondoIA button").forEach(b => b.onclick = () => { localStorage.setItem("placard-fondoIA", b.dataset.f); pintarFondoIA(); });
 async function correrHF(yo) {
   const ia = await modIA, est = document.getElementById("estadoHF"), out = document.getElementById("resultadoHF");
   const acc = document.getElementById("iaAcciones"), resp = document.getElementById("iaRespaldo");
@@ -1023,9 +1099,9 @@ async function generarImagenLook(o) {
       blob = await (await fetch(r.url)).blob();
     }
     await m.guardarAjuste("ia-" + o.id, blob);
-    aviso("✨ Tu imagen del look está lista en Perfil");
+    aviso("✨ Tu imagen del look está lista en Mis outfits");
     pintarOutfitsPerfil();
-  } catch (e) { aviso("No se pudo generar la imagen. Probá de nuevo desde el look en Perfil"); }
+  } catch (e) { aviso("No se pudo generar la imagen. Probá de nuevo desde el look en Mis outfits"); }
   finally { generando.delete(o.id); }
 }
 // Traer el resultado de Gemini (copiado) a la app
@@ -1168,7 +1244,7 @@ const AYUDAS = {
     ["✨", "Tocá Probármelo con IA", "Está abajo de las prendas. Se abre una pantalla nueva."],
     ["✨🔵", "Tocá Generar con Gemini", "<b>La primera vez</b> se abre una ventana de Puter: tocá para crear tu cuenta gratis (o entrar) y aceptá. Las próximas veces no te lo pide."],
     ["⏳", "Esperá hasta un minuto", "No cierres la app. Cuando termina aparece tu foto con el look puesto."],
-    ["♥", "Guardalo", "Si te gusta tocá <b>♥ Guardar look</b>. Lo encontrás después en <b>Perfil</b> ➜ Mis outfits. Si no te gusta, tocá <b>Probar de nuevo</b>."]
+    ["♥", "Guardalo", "Si te gusta tocá <b>♥ Guardar look</b>. Lo encontrás después en <b>☰</b> ➜ <b>Mis outfits</b>. Si no te gusta, tocá <b>Probar de nuevo</b>."]
   ]},
   foto: { titulo: "Cómo cargar tu foto para la IA", pasos: [
     ["🧍📷", "Sacate una foto", "Pedile a alguien que te saque una foto <b>de cuerpo entero y de frente</b>: parado derecho, brazos al costado, con buena luz y ropa ajustada."],
@@ -1195,7 +1271,7 @@ const AYUDAS = {
   ]},
   calendario: { titulo: "Cómo anotar lo que te pusiste", pasos: [
     ["♥", "Guardá el look", "Armá el look en el inicio y tocá <b>Guardar look</b> (o guardalo desde la IA con <b>♥ Guardar look</b>)."],
-    ["☰ ➜ 👤", "Buscalo en Perfil", "Tocá <b>☰</b> ➜ <b>Perfil</b> y en <b>Mis outfits</b> tocá el look que te pusiste."],
+    ["☰ ➜ ♥", "Buscalo en Mis outfits", "Tocá <b>☰</b> ➜ <b>Mis outfits</b> y tocá el look que te pusiste."],
     ["📅", "Tocá Lo usé hoy", "Queda anotado con la fecha de hoy. Si ya lo usaste esta semana, te avisa."],
     ["🗓️", "Miralo en Calendario", "En <b>☰</b> ➜ <b>Calendario</b> ves cada outfit completo y el día que lo usaste."]
   ]},
@@ -1223,7 +1299,7 @@ document.getElementById("guiaX").onclick = cerrarGuia;
 document.getElementById("guia").onclick = e => { if (e.target.id === "guia") cerrarGuia(); };
 document.getElementById("guiaAtras").onclick = () => { if (guiaI > 0) { guiaI--; pintarAyuda(); } };
 document.getElementById("guiaSig").onclick = () => { if (guiaI < AYUDAS[guiaAct].pasos.length - 1) { guiaI++; pintarAyuda(); } else cerrarGuia(); };
-const guiaDeVista = v => ({ misprendas: "subir", varias: "subir", agregar: "subir", app: "look", probar: "look", perfilVista: "foto", deseos: "deseos", valija: "valija", calendario: "calendario", copia: "copia" })[v] || null;
+const guiaDeVista = v => ({ misprendas: "subir", varias: "subir", agregar: "subir", app: "look", probar: "look", perfilVista: "foto", misOutfits: "calendario", deseos: "deseos", valija: "valija", calendario: "calendario", copia: "copia" })[v] || null;
 let vistaActual = "app";
 document.getElementById("btnAyuda").onclick = () => { const g = guiaDeVista(vistaActual); if (g) abrirGuia(g); };
 function irA(vista, titulo) {
@@ -1316,6 +1392,27 @@ aplicarPerfil();
 document.querySelectorAll("#perfil button").forEach(b => b.onclick = () => {
   localStorage.setItem("placard-perfil", b.dataset.perfil); aplicarPerfil(); pintarTipos(); pintarMedidas();
 });
+// ---------- Bienvenida (la primera vez) ----------
+(() => {
+  const bv = document.getElementById("bienvenida");
+  if (localStorage.getItem("placard-bienvenida") || localStorage.getItem("placard-nombre")) return;
+  let gen = perfil(); const est = new Set();
+  const pintarGen = () => { document.querySelectorAll("#bvGenero button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.perfil === gen))); document.getElementById("bvIco").src = `iconos/${gen}-192.png`; };
+  document.querySelectorAll("#bvGenero button").forEach(b => b.onclick = () => { gen = b.dataset.perfil; localStorage.setItem("placard-perfil", gen); aplicarPerfil(); pintarGen(); });
+  for (const n of ESTILOS) { const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.setAttribute("aria-pressed", "false");
+    b.onclick = () => { est.has(n) ? est.delete(n) : est.add(n); b.setAttribute("aria-pressed", String(est.has(n))); }; document.getElementById("bvEstilos").appendChild(b); }
+  pintarGen(); bv.hidden = false;
+  const listo = () => { localStorage.setItem("placard-bienvenida", "1"); location.reload(); };
+  document.getElementById("bvEmpezar").onclick = () => {
+    const nom = document.getElementById("bvNombre").value.trim();
+    if (nom) localStorage.setItem("placard-nombre", nom);
+    localStorage.setItem("placard-perfil", gen);
+    if (est.size) localStorage.setItem("placard-estilos", JSON.stringify([...est]));
+    listo();
+  };
+  document.getElementById("bvCopia").onclick = () => { localStorage.setItem("placard-bienvenida", "1"); bv.hidden = true; irA("copia", "Copia de seguridad"); };
+})();
+
 
 // ---------- Mis prendas ----------
 const modP = frescos.then(() => import("./prendas.js"));
@@ -1816,7 +1913,7 @@ function chipsEstilos(cont, elegidos) {
 // Al guardar: te pregunta el estilo (se puede saltear)
 function hojaEstiloNuevo(o, conImagen = false) {
   const elegidos = new Set(); let fav = !!o.fav;
-  hojaPanel.innerHTML = `<h3>¿Qué estilo es este outfit?</h3><p class="sub">Elegí uno o varios. Lo podés cambiar después en Perfil.</p>
+  hojaPanel.innerHTML = `<h3>¿Qué estilo es este outfit?</h3><p class="sub">Elegí uno o varios. Lo podés cambiar después en Mis outfits.</p>
     <div class="chips" id="hojaChips"></div>
     <div class="chips" style="margin-top:12px"><button type="button" id="hojaFav" aria-pressed="${fav}">${fav ? "♥" : "♡"} Favorito</button>${conImagen ? `<button type="button" id="hojaConIA" aria-pressed="false">✨ Sumar mi imagen con IA</button>` : ""}</div>
     <div class="fila-btn"><button id="hojaSaltear">Saltear</button><button class="pri" id="hojaOk">Guardar</button></div>`;
@@ -1900,13 +1997,22 @@ function pintarOutfitsPerfil() {
   const porId = Object.fromEntries(PROPIAS.map(p => [p.id, p]));
   cont.innerHTML = outfits.length ? "" : `<p class="nota" style="grid-column:1/-1">Todavía no guardaste outfits. Armá uno en el placard y tocá "Guardar look".</p>`;
   for (const o of lista) {
-    const t = document.createElement("button"); t.type = "button"; t.className = "mini-outfit";
+    const t = document.createElement("button"); t.type = "button"; t.className = "tarj-outfit";
+    const im = document.createElement("div"); im.className = "to-img"; t.appendChild(im);
     for (const z of ["cabeza", "torso", "piernas", "calzado"]) {
       const p = porId[o.prendas[z]]; if (!p) continue;
-      const img = document.createElement("img"); img.src = urlDe(p); img.className = "i-" + z; img.alt = p.nombre; t.appendChild(img);
+      const img = document.createElement("img"); img.src = urlDe(p); img.className = "i-" + z + (esReal(p) ? " real" : ""); img.alt = p.nombre; im.appendChild(img);
     }
+    modP.then(m => m.leerAjuste("ia-" + o.id)).then(b => { if (b) { im.innerHTML = ""; im.classList.add("con-ia"); const f = document.createElement("img"); f.className = "ia"; f.src = URL.createObjectURL(b); f.alt = "Vos con el look"; im.appendChild(f); } }).catch(() => {});
     if (o.fav) t.insertAdjacentHTML("beforeend", `<span class="cor">♥</span>`);
-    const tg = document.createElement("span"); tg.className = "tg"; tg.textContent = (o.estilos || []).join(" · ") || "Sin estilo"; t.appendChild(tg);
+    const nom = o.nombre || ["torso", "piernas"].map(z => porId[o.prendas[z]]?.nombre).filter(Boolean).join(" + ") || "Outfit";
+    const ult = usosDe(o).reduce((a, b) => Math.max(a, b), 0);
+    const cuando = !ult ? "Sin usar" : (d => d === 0 ? "Usado hoy" : d === 1 ? "Usado ayer" : d < 7 ? `Usado hace ${d} días` : "Usado el " + new Date(ult).toLocaleDateString("es-AR", { day: "numeric", month: "numeric" }))(Math.floor((new Date().setHours(0,0,0,0) - new Date(ult).setHours(0,0,0,0)) / 864e5));
+    const pie = document.createElement("div"); pie.className = "to-pie";
+    pie.innerHTML = `<b></b><small>${cuando}</small><div class="to-tags"></div>`;
+    pie.querySelector("b").textContent = nom;
+    for (const e of (o.estilos || [])) { const g = document.createElement("span"); g.className = "to-tag"; g.textContent = e; pie.querySelector(".to-tags").appendChild(g); }
+    t.appendChild(pie);
     t.onclick = () => hojaOutfit(o);
     cont.appendChild(t);
   }
@@ -1914,7 +2020,7 @@ function pintarOutfitsPerfil() {
 const irAOriginal = irA;
 irA = function (vista, titulo) {
   irAOriginal(vista, titulo);
-  if (vista === "perfilVista") recargarPropias().then(pintarOutfitsPerfil);
+  if (vista === "perfilVista" || vista === "misOutfits") recargarPropias().then(pintarOutfitsPerfil);
   if (vista === "calendario") recargarPropias().then(pintarCalendario);
   if (vista === "valija") recargarPropias().then(pintarValija);
   if (vista === "deseos") { probandoDeseo = null; recargarPropias().then(pintarDeseos); }
@@ -1928,7 +2034,7 @@ function pintarCalendario() {
   const entradas = [];
   for (const u of [...usos].sort((x, y) => y.fecha - x.fecha))
     for (const id of u.outfits || []) { const o = outfits.find(x => x.id === id); if (o) entradas.push([u.fecha, o]); }
-  g.innerHTML = entradas.length ? "" : `<p class="vacio">Todavía no anotaste ningún look. En Perfil, tocá un look guardado (o uno creado con IA) y después "Lo usé hoy".</p>`;
+  g.innerHTML = entradas.length ? "" : `<p class="vacio">Todavía no anotaste ningún look. En Mis outfits, tocá un look guardado (o uno creado con IA) y después "Lo usé hoy".</p>`;
   let mesActual = "";
   for (const [fecha, o] of entradas) {
     const d = new Date(fecha), mes = d.toLocaleDateString("es-AR", { month: "long", year: "numeric" });
