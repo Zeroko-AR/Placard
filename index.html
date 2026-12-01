@@ -1486,6 +1486,9 @@ document.getElementById("miFotoInput").onchange = e => { const f = e.target.file
   zona.addEventListener("paste", e => {
     const f = deDT(e.clipboardData);
     if (f) { e.preventDefault(); listo(f); return; }
+    const html = e.clipboardData?.getData("text/html"), txt = e.clipboardData?.getData("text/plain");
+    if (html || /^https?:/.test(txt || "")) { e.preventDefault(); av.textContent = "Bajando la foto…";
+      (html ? deHTML(html) : deURL(txt)).then(b => { if (b) listo(b); else { zona.innerHTML = TXT; av.textContent = "No llegó ninguna imagen: esa página no deja copiar la foto. Sacá una captura de pantalla y tocá 📷 Elegir foto."; } }); return; }
     setTimeout(async () => {
       const im = zona.querySelector("img");
       if (im && im.src) { try { listo(await (await fetch(im.src)).blob()); return; } catch (err) {} }
@@ -2196,24 +2199,33 @@ async function nuevoDeseo2(file) {
   const deDT = dt => { const fs = []; for (const it of dt?.items || []) if (it.kind === "file") { const f = it.getAsFile(); if (f && (!f.type || f.type.startsWith("image/"))) fs.push(f); } return fs.find(f => f.type === "image/png") || fs[0] || [...(dt?.files || [])][0] || null; };
   document.getElementById("deseoFoto").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) listo(f); };
   // Si lo copiado es solo el link de la imagen (algunas tiendas), intento bajarla
-  const deURL = async txt => { const u = (txt.match(/https?:\/\/\S+/) || [])[0]; if (!u) return null; try { const r = await fetch(u); const b = await r.blob(); return b.type.startsWith("image/") ? b : null; } catch (e) { return null; } };
+  // Si la tienda no deja bajarla directo, la pido a través de images.weserv.nl (gratis, solo ve el link público de la foto)
+  const bajar = async u => { try { const b = await (await fetch(u)).blob(); if (b.type.startsWith("image/")) return b; } catch (e) {}
+    try { const b = await (await fetch("https://images.weserv.nl/?output=png&url=" + encodeURIComponent(u))).blob(); if (b.type.startsWith("image/") && b.size > 500) return b; } catch (e) {} return null; };
+  const deURL = async txt => { const u = (String(txt).match(/https?:\/\/[^\s"'<>]+/) || [])[0]; return u ? bajar(u.replace(/&amp;/g, "&")) : null; };
+  const deHTML = async html => { const im = new DOMParser().parseFromString(html, "text/html").querySelector("img[src]"), u = im?.getAttribute("src") || ""; return /^https?:/.test(u) ? bajar(u) : deURL(html.replace(/<[^>]+>/g, " ")); };
   document.getElementById("deseoPegar").onclick = async () => {
     av.textContent = "";
     try {
       const items = await navigator.clipboard.read();
       for (const pref of [/^image\/png$/, /^image\//, /png|jpe?g|heic|tiff|webp|image/i])
         for (const it of items) { const t = it.types.find(t => pref.test(t)); if (t) { listo(await it.getType(t)); return; } }
-      for (const it of items) { const t = it.types.find(t => /uri-list|text\/plain/.test(t)); if (t) { const b = await deURL(await (await it.getType(t)).text()); if (b) { listo(b); return; } } }
+      for (const it of items) { const h = it.types.find(t => t === "text/html"); if (h) { av.textContent = "Bajando la foto…"; const b = await deHTML(await (await it.getType(h)).text()); if (b) { listo(b); return; } } }
+      for (const it of items) { const t = it.types.find(t => /uri-list|text\/plain/.test(t)); if (t) { av.textContent = "Bajando la foto…"; const b = await deURL(await (await it.getType(t)).text()); if (b) { listo(b); return; } } }
+      av.textContent = "";
     } catch (e) {}
     zona.hidden = false; zona.focus();
   };
   zona.addEventListener("paste", e => {
     const f = deDT(e.clipboardData);
     if (f) { e.preventDefault(); listo(f); return; }
+    const html = e.clipboardData?.getData("text/html"), txt = e.clipboardData?.getData("text/plain");
+    if (html || /^https?:/.test(txt || "")) { e.preventDefault(); av.textContent = "Bajando la foto…";
+      (html ? deHTML(html) : deURL(txt)).then(b => { if (b) listo(b); else { zona.innerHTML = TXT; av.textContent = "No llegó ninguna imagen: esa página no deja copiar la foto. Sacá una captura de pantalla y tocá 📷 Elegir foto."; } }); return; }
     setTimeout(async () => {
       const im = zona.querySelector("img");
-      if (im && im.src) { try { listo(await (await fetch(im.src)).blob()); return; } catch (err) {} }
-      const b = await deURL(zona.textContent || "");
+      av.textContent = "Bajando la foto…";
+      const b = (im?.src && (im.src.startsWith("blob:") || im.src.startsWith("data:") ? await (await fetch(im.src)).blob().catch(() => null) : await bajar(im.src))) || await deURL(zona.textContent || "");
       if (b) { listo(b); return; }
       zona.innerHTML = TXT; av.textContent = "No llegó ninguna imagen: esa página no deja copiar la foto. Sacá una captura de pantalla y tocá 📷 Elegir foto.";
     }, 150);
