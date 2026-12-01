@@ -787,7 +787,7 @@ app.innerHTML = `<div class="banner" id="bannerCopia" hidden><span>Hace rato que
   <div class="nota-sugerencia" id="notaSugerencia" hidden></div>
   <div class="temporadas" id="temporadas" role="group" aria-label="Temporada"><button data-t="verano">☀️ Verano</button><button data-t="invierno">❄️ Invierno</button></div>
   <div id="collage"></div>
-  <div class="barra-info"><button class="pill alerta" id="choque" hidden>⚠ Colores que chocan</button><button class="pill fuerte" id="sugerir">✨ Sugerime</button></div>
+  <div class="barra-info"><button class="pill alerta" id="choque" hidden>⚠ Colores que chocan</button><button class="pill alerta" id="deporte" hidden>⚽ Va con ropa de deporte</button><button class="pill fuerte" id="sugerir">✨ Sugerime</button></div>
   <div class="acciones"><button id="guardarOutfit" class="probar">Guardar look</button>
   <button id="probarIA" class="probar">Probármelo con IA</button></div>`;
 
@@ -1548,6 +1548,10 @@ const nueva = {};
 function hojaTemporada(p) {
   hojaPanel.innerHTML = `<h3></h3><p class="sub">¿Para cuándo es? Así aparece cuando elegís esa temporada en el placard.</p>
     <div class="chips" id="hojaTemp"><button type="button" data-t="verano">☀️ Verano</button><button type="button" data-t="invierno">❄️ Invierno</button><button type="button" data-t="todo">🔁 Todo el año</button></div>
+    <p class="sub">¿Qué tipo de ropa es?</p>
+    <div class="chips" id="hojaUso"><button type="button" data-u="diario">👕 Diario</button><button type="button" data-u="deporte">⚽ Deporte</button><button type="button" data-u="nieve">🎿 Nieve y térmica</button></div>
+    <div class="prestada-fila" id="filaExcl"><span id="txtExcl">🔒 Solo con ropa de este tipo</span><button type="button" class="interruptor" id="hojaExcl" aria-label="Solo con ropa de este tipo"></button></div>
+    <p class="nota nota-uso" id="notaExcl"></p>
     <div class="prestada-fila"><span>🤝 Está prestada</span><button type="button" class="interruptor" id="hojaPrestada" aria-label="Está prestada"></button></div>
     <input type="text" id="hojaAQuien" maxlength="30" placeholder="¿A quién?" autocomplete="off">
     <div class="fila-btn"><button class="pri" id="hojaOk">Listo</button></div>`;
@@ -1561,6 +1565,17 @@ function hojaTemporada(p) {
   const pinta = () => hojaPanel.querySelectorAll("#hojaTemp button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === temporadaDe(p))));
   hojaPanel.querySelectorAll("#hojaTemp button").forEach(b => b.onclick = async () => { p.temporada = b.dataset.t; pinta(); await (await modP).guardar(p); });
   document.getElementById("hojaOk").onclick = async () => { p.aQuien = aq.value.trim(); await (await modP).guardar(p); cerrarHoja(); await recargarPropias(); pintarLista(); };
+  const be = document.getElementById("hojaExcl");
+  const pintaU = () => {
+    const u = usoDe(p), ex = esExclusiva(p);
+    hojaPanel.querySelectorAll("#hojaUso button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.u === u)));
+    document.getElementById("filaExcl").hidden = u === "diario"; be.setAttribute("aria-pressed", String(ex));
+    document.getElementById("notaExcl").hidden = u === "diario";
+    document.getElementById("notaExcl").textContent = u === "deporte" ? "Prendelo para cosas como botines: así solo se combina con otra ropa de Deporte." : "Prendelo para cosas como botas de nieve o campera de esquí: así solo se combina con otra ropa de Nieve.";
+  };
+  hojaPanel.querySelectorAll("#hojaUso button").forEach(b => b.onclick = async () => { p.uso = b.dataset.u; if (p.uso === "diario") p.exclusiva = false; pintaU(); await (await modP).guardar(p); });
+  be.onclick = async () => { p.exclusiva = !esExclusiva(p); pintaU(); await (await modP).guardar(p); };
+  pintaU();
   pinta(); abrirHoja();
 }
 function pintarTempPrenda() { document.querySelectorAll("#tempPrenda button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === nueva.temporada))); }
@@ -2141,7 +2156,7 @@ let valija = JSON.parse(localStorage.getItem("placard-valija") || "null");
 let valTemp = null;
 const guardarValija = () => localStorage.setItem("placard-valija", JSON.stringify(valija));
 function armarValija(dias, temp) {
-  const ok = p => !p.prestada && (temporadaDe(p) === "todo" || temporadaDe(p) === temp);
+  const ok = p => !p.prestada && !esExclusiva(p) && (temporadaDe(p) === "todo" || temporadaDe(p) === temp);
   const fav = new Set(outfits.filter(o => o.fav).flatMap(o => Object.values(o.prendas)));
   const orden = (a, b) => (fav.has(b.id) - fav.has(a.id)) || (vecesUsada(b.id) - vecesUsada(a.id));
   const de = z => PROPIAS.filter(p => p.slot === z && ok(p) && p.tipo !== "vestido").sort(orden);
@@ -2250,6 +2265,22 @@ function chocan(a, b) {
   return d > 45 && d < 150; // ni parecidos ni complementarios
 }
 const colorDe = p => p && !p.nada && p.color ? p.color : null;
+// Ropa especial: Deporte o Nieve. Si una prenda es "exclusiva" (botines, botas de nieve…), todo lo demás tiene que ser del mismo tipo.
+const AUTO_USO = [[/botin|canillera|tapones/i, "deporte", true], [/camiseta de f[uú]tbol|short deportivo|calza deportiva/i, "deporte", false],
+  [/esqu[ií]|ski\b|snowboard|antiparra|botas? de nieve/i, "nieve", true], [/t[eé]rmic|primera piel/i, "nieve", false]];
+const autoUso = p => AUTO_USO.find(([re]) => re.test(p?.nombre || ""));
+const usoDe = p => p?.uso || autoUso(p)?.[1] || "diario";
+const esExclusiva = p => usoDe(p) !== "diario" && (p?.exclusiva ?? (p?.uso ? false : !!autoUso(p)?.[2]));
+const choqueUso = reales => { for (const x of reales) if (esExclusiva(x)) { const u = usoDe(x), mal = reales.find(y => y !== x && usoDe(y) !== u); if (mal) return x; } return null; };
+const combinaDeporte = reales => !choqueUso(reales);
+function revisarDeporte() {
+  const b = document.getElementById("deporte"); if (!b) return;
+  const x = choqueUso(Object.values(seleccion()).filter(p => p && p.id));
+  b.hidden = !x; if (!x) return;
+  const dep = usoDe(x) === "deporte";
+  b.textContent = dep ? "⚽ Va con ropa de deporte" : "🎿 Va con ropa de nieve";
+  b.onclick = () => aviso(`${x.nombre} va solo con ropa de ${dep ? "Deporte" : "Nieve"}. Elegí prendas de ese tipo (en Mis prendas, tocá la prenda).`);
+}
 function revisarColores() {
   const b = document.getElementById("choque"); if (!b) return;
   const sel = seleccion(), cols = ["cabeza", "torso", "piernas", "calzado"].map(z => [z, colorDe(sel[z])]).filter(x => x[1]);
@@ -2257,6 +2288,7 @@ function revisarColores() {
   let par = null;
   for (let i = 0; i < cols.length && !par; i++) for (let j = i + 1; j < cols.length; j++) if (chocan(cols[i][1], cols[j][1])) { par = [cols[i][0], cols[j][0]]; break; }
   b.hidden = !par;
+  revisarDeporte();
   b.onclick = () => aviso(par ? `Los colores de ${NOMBRE_SLOT[par[0]].toLowerCase()} y ${NOMBRE_SLOT[par[1]].toLowerCase()} pueden chocar. Probá con algo neutro (negro, blanco, gris, beige o jean).` : "");
 }
 const COLORES_FAV_HEX = () => { const fav = new Set(JSON.parse(localStorage.getItem("placard-colores") || "[]")); return COLORES_FAV.filter(c => fav.has(c[0])).map(c => c[1]); };
@@ -2325,6 +2357,7 @@ document.getElementById("sugerir").onclick = async () => {
       if (reales[i].color && reales[j].color && chocan(reales[i].color, reales[j].color)) puntos -= 4;
     }
     if (combo[1] && combo[1].tipo === "vestido") puntos += 0.5;
+    if (!combinaDeporte(reales)) puntos -= 100; // botines, botas de nieve…: solo con ropa de su tipo
     const firma = SLOTS.map((sl, n) => combo[n] && combo[n].id || null).join("|");
     if (outfits.some(o => SLOTS.map(sl => o.prendas[sl.id] || null).join("|") === firma)) puntos -= 5; // que proponga algo nuevo
     if (!mejor || puntos > mejor.puntos) mejor = { combo, puntos };
