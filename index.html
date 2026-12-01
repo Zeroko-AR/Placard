@@ -944,8 +944,8 @@ function efectoTemporada(temp) {
   document.querySelectorAll(".fx-temp").forEach(c => c.remove());
   const c = document.createElement("canvas"); c.className = "fx-temp"; document.body.appendChild(c);
   const W = c.width = innerWidth * 2, H = c.height = innerHeight * 2, x = c.getContext("2d"), R = Math.random;
-  const t0 = performance.now(), DUR = 2600, copos = [];
-  if (temp === "invierno") for (let i = 0; i < 38; i++) copos.push({ x: R() * W, y: -R() * H * .5, vx: (R() - .5) * .8, vy: 2 + R() * 2.5, r: 4 + R() * 7, rot: R() * 6, sw: R() * 6 });
+  const t0 = performance.now(), DUR = temp === "invierno" ? 3400 : 2600, copos = [];
+  if (temp === "invierno") for (let i = 0; i < 70; i++) copos.push({ x: R() * W, y: -R() * H * .3, vx: (R() - .5) * .8, vy: 2 + R() * 2.5, r: 4 + R() * 7, rot: R() * 6, sw: R() * 6 });
   const fr = () => {
     const t = (performance.now() - t0) / DUR; x.clearRect(0, 0, W, H);
     if (t >= 1) { c.remove(); return; }
@@ -958,8 +958,8 @@ function efectoTemporada(temp) {
         x.restore();
       }
     } else {
-      const g = x.createLinearGradient(0, 0, 0, H * .4); g.addColorStop(0, `rgba(255,200,90,${.45 * env})`); g.addColorStop(1, "rgba(255,200,90,0)"); x.fillStyle = g; x.fillRect(0, 0, W, H * .4);
-      const nivel = H * (1 - .22 * Math.sin(Math.PI * t)), ola = (i, d) => nivel + Math.sin(i / 60 + t * 12 + d) * 14;
+      const g = x.createLinearGradient(0, 0, 0, H * .4); g.addColorStop(0, `rgba(255,200,90,${.22 * env})`); g.addColorStop(1, "rgba(255,200,90,0)"); x.fillStyle = g; x.fillRect(0, 0, W, H * .4);
+      const nivel = H * (1 - .09 * Math.sin(Math.PI * t)), ola = (i, d) => nivel + Math.sin(i / 60 + t * 12 + d) * 10;
       for (const [al, d] of [[.28, 0], [.18, 40]]) { x.beginPath(); x.moveTo(0, H); for (let i = 0; i <= W; i += 10) x.lineTo(i, ola(i, d)); x.lineTo(W, H); x.closePath(); x.fillStyle = `rgba(56,189,248,${al * env * 1.6})`; x.fill(); }
       x.strokeStyle = `rgba(255,255,255,${.8 * env})`; x.lineWidth = 3; x.beginPath(); for (let i = 0; i <= W; i += 10) x.lineTo(i, ola(i, 0)); x.stroke();
     }
