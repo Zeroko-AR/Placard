@@ -84,6 +84,12 @@
   .val-dia img { max-width: 90%; object-fit: contain; } .val-dia .i-cabeza { max-height: 14px; } .val-dia .i-torso { max-height: 40px; } .val-dia .i-piernas { max-height: 44px; } .val-dia .i-calzado { max-height: 14px; }
   .pegar-deseo { width: 100%; padding: 12px; border-radius: 18px; border: 2px solid var(--pri); background: #fff; color: var(--pri); font: inherit; font-weight: 700; margin: 6px 0 4px; }
   #deseoAviso:empty { display: none; }
+  .fila-deseo { display: flex; gap: 8px; } .fila-deseo .pegar-deseo { flex: 1; text-align: center; white-space: nowrap; }
+  .sin-modelo { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .sin-modelo #dSinModelo { border: 0; border-radius: 14px; padding: 10px 16px; background: var(--pri); color: #fff; font: inherit; font-weight: 700; }
+  body.oscuro .sin-modelo #dSinModelo { color: var(--sobre); }
+  .sin-modelo #dSinModelo:disabled { opacity: .5; }
+  .nota-sm { font-size: 12px; text-align: center; margin: 4px 0 10px; }
   #deseos .grilla { margin-top: 10px; }
   .tarjeta.deseo .precio { color: var(--texto); font-weight: 700; }
   .deseo-acc { display: flex; gap: 4px; margin-top: 4px; } .deseo-acc button { flex: 1; border: 0; border-radius: 10px; padding: 5px 2px; font: inherit; font-size: 11px; font-weight: 600; background: var(--f2); color: var(--pri); }
@@ -703,7 +709,7 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
 </section>
 <section id="varias" class="vista" hidden><div id="variasLista"></div></section>
 <section id="deseos" class="vista" hidden>
-  <button type="button" class="pegar-deseo" id="deseoPegar">📋 Pegar en deseos</button>
+  <div class="fila-deseo"><button type="button" class="pegar-deseo" id="deseoPegar">📋 Pegar foto</button><label class="pegar-deseo">📷 Elegir foto<input type="file" accept="image/*" id="deseoFoto" hidden></label></div>
   <p class="nota">En la página de la marca mantené apretada la foto de la prenda y tocá Copiar.</p>
   <p class="aviso" id="deseoAviso"></p><div class="zona-pegar" id="deseoZona" contenteditable="true" hidden inputmode="none">Mantené apretado acá y tocá <b>Pegar</b></div>
   <div class="grilla" id="deseosLista"></div>
@@ -1283,10 +1289,11 @@ const AYUDAS = {
     ["✅", "¡Listo!", "Se usa solo para verte con los looks. La podés cambiar cuando quieras repitiendo estos pasos."]
   ]},
   deseos: { titulo: "Cómo usar la Lista de deseos", pasos: [
-    ["🛍️📱", "Buscá la prenda", "En <b>Safari</b>, abrí la página de la marca y buscá la prenda que te gusta."],
-    ["👆📋", "Copiá la foto", "<b>Mantené apretada la foto</b> de la prenda hasta que aparezca un menú y tocá <b>Copiar</b>."],
+    ["🛍️📱", "Buscá la prenda", "En <b>Safari</b> o <b>Chrome</b>, abrí la página de la marca y buscá la prenda que te gusta."],
+    ["👆📋", "Copiá la foto", "<b>Mantené apretada la foto</b> de la prenda hasta que aparezca un menú y tocá <b>Copiar</b> (en Chrome: <b>Copiar imagen</b>). Si la página no deja, sacá una <b>captura de pantalla</b> y usá <b>📷 Elegir foto</b>."],
     ["☰ ➜ 💭", "Volvé a Vestite", "Tocá <b>☰</b> y después <b>Lista de deseos</b>."],
-    ["📋", "Pegala", "Tocá <b>Pegar en deseos</b>. Si aparece un recuadro, mantené apretado adentro y tocá <b>Pegar</b>."],
+    ["📋", "Pegala", "Tocá <b>📋 Pegar foto</b>. Si aparece un recuadro, mantené apretado adentro y tocá <b>Pegar</b>."],
+    ["🧍➜👕", "¿Tiene un modelo?", "Si en la foto hay una persona con la prenda puesta, elegí el <b>Tipo</b> y tocá <b>Sacar al modelo</b>: Gemini deja solo la prenda."],
     ["💲🔗", "Completá los datos", "Elegí qué es, poné el <b>precio</b> y, si querés, pegá el <b>link</b> de la página para volver a encontrarla."],
     ["👀", "Probala", "Tocá <b>👀 Probar</b> para verla en el placard combinada con tu ropa."],
     ["🛒✓", "Cuando la compres", "Tocá <b>✓ La compré</b> y pasa sola a Mis prendas."]
@@ -2102,7 +2109,7 @@ function pintarCalendario() {
 const precioTxt = n => n ? "$ " + Number(n).toLocaleString("es-AR") : "";
 function pintarDeseos() {
   const g = document.getElementById("deseosLista"); g.innerHTML = "";
-  if (!DESEOS.length) { g.innerHTML = `<p class="vacio" style="grid-column:1/-1">Tu lista está vacía. Copiá la foto de una prenda en la página de la marca y tocá "Pegar en deseos".</p>`; return; }
+  if (!DESEOS.length) { g.innerHTML = `<p class="vacio" style="grid-column:1/-1">Tu lista está vacía. Copiá la foto de una prenda en la página de la marca y tocá "Pegar foto".</p>`; return; }
   for (const p of DESEOS) {
     const t = document.createElement("div"); t.className = "tarjeta deseo";
     t.innerHTML = `<img alt=""><span class="nom"></span><small class="precio"></small><div class="deseo-acc"><button class="probar-d">👀 Probar</button><button class="comprada">✓ La compré</button></div>${p.link ? `<a class="web" target="_blank" rel="noopener">Ver en la web ↗</a>` : ""}<button class="x" aria-label="Borrar">&times;</button>`;
@@ -2130,6 +2137,8 @@ async function hojaDeseo(p, nuevo = false) {
   hojaPanel.innerHTML = `<h3>${nuevo ? "Nuevo deseo" : "Editar deseo"}</h3><img class="deseo-prev" alt="">
     <label class="campo-d">Nombre<input id="dNombre" maxlength="40" placeholder="Ej. Zapas blancas"></label>
     <label class="campo-d">Tipo<select id="dTipo"></select></label>
+    <div class="sin-modelo"><button type="button" id="dSinModelo">🧍➜👕 Sacar al modelo</button><button type="button" class="link-btn" id="dDeshacer" hidden>↩ Volver a la foto original</button></div>
+    <p class="nota nota-sm" id="dEstado">¿La foto tiene una persona puesta la prenda? Tocá el botón y Gemini deja solo la prenda.</p>
     <label class="campo-d">Precio<input id="dPrecio" inputmode="numeric" placeholder="$"></label>
     <label class="campo-d">Link<span class="fila-link"><input id="dLink" placeholder="https://…" autocomplete="off"><button type="button" id="dPegarLink">📋 Pegar</button></span></label>
     <div class="fila-btn"><button id="dCancelar">Cancelar</button><button class="pri" id="dOk">Guardar</button></div>`;
@@ -2139,6 +2148,28 @@ async function hojaDeseo(p, nuevo = false) {
   $("dNombre").value = p.nombre || ""; $("dPrecio").value = p.precio || ""; $("dLink").value = p.link || "";
   $("dPegarLink").onclick = async () => { try { const t = (await navigator.clipboard.readText()).trim(); if (/^https?:\/\//.test(t)) $("dLink").value = t; else aviso("No hay un link copiado"); } catch (e) { $("dLink").focus(); } };
   $("dCancelar").onclick = () => cerrarHoja();
+  const orig = { frente: p.frente, forma: p.forma, color: p.color, recortada: p.recortada };
+  const prev = hojaPanel.querySelector(".deseo-prev"), est = $("dEstado"), bSM = $("dSinModelo");
+  bSM.onclick = async () => {
+    const ia = await modIA, m = await modP, D = await modD;
+    bSM.disabled = true;
+    try {
+      if (!(await ia.puterConectado())) { est.textContent = "Conectá tu cuenta gratis de Puter (la misma del look con IA)…"; if (!(await ia.conectarPuter())) throw new Error("sin-cuenta"); }
+      const que = m.tipoInfo($("dTipo").value)[1] + ($("dNombre").value.trim() ? ` (${$("dNombre").value.trim()})` : "");
+      const blob = await ia.sacarModeloPuter(orig.frente, que, t => est.textContent = t);
+      est.textContent = "Recortando…";
+      const c = await m.cargarImagen(blob);
+      const res = (await recortarConIA(c)) || m.borrarFondo(c, 30);
+      const b = await m.aBlob(res);
+      Object.assign(p, { frente: b, forma: b, color: D.analizarFoto(res).color, recortada: transparencia(res) > 0.03 });
+      prev.src = URL.createObjectURL(b); URLS.delete(p.id); URLS_SM.delete(p.id);
+      est.textContent = "✓ Listo. Si no te gusta cómo quedó, tocá el botón de nuevo o volvé a la original."; $("dDeshacer").hidden = false;
+    } catch (e) {
+      est.textContent = e.message === "sin-cuenta" ? "Para sacar al modelo necesitás conectar Puter (es gratis)." : "No se pudo: " + e.message;
+    }
+    bSM.disabled = false;
+  };
+  $("dDeshacer").onclick = () => { Object.assign(p, orig); prev.src = URL.createObjectURL(orig.frente); URLS.delete(p.id); URLS_SM.delete(p.id); $("dDeshacer").hidden = true; est.textContent = "Volviste a la foto original."; };
   $("dOk").onclick = async () => {
     const m = await modP, info = m.tipoInfo($("dTipo").value);
     Object.assign(p, { nombre: $("dNombre").value.trim() || info[1], tipo: info[0], slot: info[2], grupo: info[3], temporada: p.temporada && !nuevo ? p.temporada : TEMP_TIPO[info[0]] || "todo",
@@ -2148,6 +2179,9 @@ async function hojaDeseo(p, nuevo = false) {
   abrirHoja();
 }
 async function nuevoDeseo(file) {
+  try { await nuevoDeseo2(file); } catch (e) { document.getElementById("deseoAviso").textContent = "No pude abrir esa imagen (" + (e.message || e) + "). Probá con una captura de pantalla y 📷 Elegir foto."; }
+}
+async function nuevoDeseo2(file) {
   const m = await modP, D = await modD, c = await m.cargarImagen(file);
   const res = transparencia(c) > 0.03 ? c : (await recortarConIA(c)) || m.borrarFondo(c, 30);
   const blob = await m.aBlob(res);
@@ -2160,12 +2194,16 @@ async function nuevoDeseo(file) {
   const zona = document.getElementById("deseoZona"), av = document.getElementById("deseoAviso"), TXT = zona.innerHTML;
   const listo = f => { zona.hidden = true; zona.innerHTML = TXT; av.textContent = ""; nuevoDeseo(f); };
   const deDT = dt => { const fs = []; for (const it of dt?.items || []) if (it.kind === "file") { const f = it.getAsFile(); if (f && (!f.type || f.type.startsWith("image/"))) fs.push(f); } return fs.find(f => f.type === "image/png") || fs[0] || [...(dt?.files || [])][0] || null; };
+  document.getElementById("deseoFoto").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) listo(f); };
+  // Si lo copiado es solo el link de la imagen (algunas tiendas), intento bajarla
+  const deURL = async txt => { const u = (txt.match(/https?:\/\/\S+/) || [])[0]; if (!u) return null; try { const r = await fetch(u); const b = await r.blob(); return b.type.startsWith("image/") ? b : null; } catch (e) { return null; } };
   document.getElementById("deseoPegar").onclick = async () => {
     av.textContent = "";
     try {
       const items = await navigator.clipboard.read();
       for (const pref of [/^image\/png$/, /^image\//, /png|jpe?g|heic|tiff|webp|image/i])
         for (const it of items) { const t = it.types.find(t => pref.test(t)); if (t) { listo(await it.getType(t)); return; } }
+      for (const it of items) { const t = it.types.find(t => /uri-list|text\/plain/.test(t)); if (t) { const b = await deURL(await (await it.getType(t)).text()); if (b) { listo(b); return; } } }
     } catch (e) {}
     zona.hidden = false; zona.focus();
   };
@@ -2175,7 +2213,9 @@ async function nuevoDeseo(file) {
     setTimeout(async () => {
       const im = zona.querySelector("img");
       if (im && im.src) { try { listo(await (await fetch(im.src)).blob()); return; } catch (err) {} }
-      zona.innerHTML = TXT; av.textContent = "No llegó ninguna imagen. Mantené apretada la foto en la web, tocá Copiar y volvé a pegar.";
+      const b = await deURL(zona.textContent || "");
+      if (b) { listo(b); return; }
+      zona.innerHTML = TXT; av.textContent = "No llegó ninguna imagen: esa página no deja copiar la foto. Sacá una captura de pantalla y tocá 📷 Elegir foto.";
     }, 150);
   });
   zona.addEventListener("beforeinput", e => { if (e.inputType !== "insertFromPaste") e.preventDefault(); });

@@ -171,3 +171,24 @@ Mantené mi cara, mi cuerpo, mis proporciones y mi pose. ${FONDOS[fondo] || FOND
   const m = ultimo && (ultimo.message || ultimo.error?.message || ultimo.msg || ultimo.error);
   throw new Error(typeof m === "string" ? m : "Gemini no respondió");
 }
+
+// Lista de deseos: de una foto de marca con modelo, deja solo la prenda (foto de producto sobre blanco).
+export async function sacarModeloPuter(foto, que, alEstado = () => {}) {
+  const p = await cargarPuter();
+  if (!p.auth.isSignedIn()) throw new Error("sin-cuenta");
+  const img = await aJpeg(foto, 1200);
+  const texto = `Esta es una foto de una tienda de ropa, con una persona modelando. Quiero solo la prenda: ${que}.
+Generá una foto de producto de esa prenda sola, sin la persona (sin cara, manos, piernas ni cuerpo), como si estuviera colgada en un maniquí invisible o apoyada plana, vista de frente y entera.
+Mantené exactamente los mismos colores, tela, estampados, logos y detalles. Fondo blanco liso, sin sombras fuertes, la prenda centrada y ocupando casi todo el cuadro.`;
+  let ultimo;
+  for (const model of MODELOS_PUTER) {
+    try {
+      alEstado("Sacando al modelo con Gemini… puede tardar hasta un minuto.");
+      const im = await p.ai.txt2img(texto, { model, input_images: [img], aspect_ratio: "1:1" });
+      const blob = await (await fetch(im.src)).blob();
+      if (blob.size > 1000) return blob;
+    } catch (e) { ultimo = e; }
+  }
+  const m = ultimo && (ultimo.message || ultimo.error?.message || ultimo.msg || ultimo.error);
+  throw new Error(typeof m === "string" ? m : "Gemini no respondió");
+}
