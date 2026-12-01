@@ -1169,6 +1169,41 @@ const AYUDAS = {
     ["✨🔵", "Tocá Generar con Gemini", "<b>La primera vez</b> se abre una ventana de Puter: tocá para crear tu cuenta gratis (o entrar) y aceptá. Las próximas veces no te lo pide."],
     ["⏳", "Esperá hasta un minuto", "No cierres la app. Cuando termina aparece tu foto con el look puesto."],
     ["♥", "Guardalo", "Si te gusta tocá <b>♥ Guardar look</b>. Lo encontrás después en <b>Perfil</b> ➜ Mis outfits. Si no te gusta, tocá <b>Probar de nuevo</b>."]
+  ]},
+  foto: { titulo: "Cómo cargar tu foto para la IA", pasos: [
+    ["🧍📷", "Sacate una foto", "Pedile a alguien que te saque una foto <b>de cuerpo entero y de frente</b>: parado derecho, brazos al costado, con buena luz y ropa ajustada."],
+    ["☰ ➜ 👤", "Andá a Perfil", "Tocá el botón <b>☰</b> de arriba a la izquierda y después <b>Perfil</b>. Bajá hasta <b>Foto para la IA</b>."],
+    ["🖼️", "Elegí la foto", "Tocá <b>Elegir foto</b> y buscala en tus fotos. También podés copiarla en Fotos y tocar <b>📋 Pegar</b>."],
+    ["✅", "¡Listo!", "Se usa solo para verte con los looks. La podés cambiar cuando quieras repitiendo estos pasos."]
+  ]},
+  deseos: { titulo: "Cómo usar la Lista de deseos", pasos: [
+    ["🛍️📱", "Buscá la prenda", "En <b>Safari</b>, abrí la página de la marca y buscá la prenda que te gusta."],
+    ["👆📋", "Copiá la foto", "<b>Mantené apretada la foto</b> de la prenda hasta que aparezca un menú y tocá <b>Copiar</b>."],
+    ["☰ ➜ 💭", "Volvé a Vestite", "Tocá <b>☰</b> y después <b>Lista de deseos</b>."],
+    ["📋", "Pegala", "Tocá <b>Pegar en deseos</b>. Si aparece un recuadro, mantené apretado adentro y tocá <b>Pegar</b>."],
+    ["💲🔗", "Completá los datos", "Elegí qué es, poné el <b>precio</b> y, si querés, pegá el <b>link</b> de la página para volver a encontrarla."],
+    ["👀", "Probala", "Tocá <b>👀 Probar</b> para verla en el placard combinada con tu ropa."],
+    ["🛒✓", "Cuando la compres", "Tocá <b>✓ La compré</b> y pasa sola a Mis prendas."]
+  ]},
+  valija: { titulo: "Cómo armar la valija", pasos: [
+    ["☰ ➜ 🧳", "Andá a Valija", "Tocá <b>☰</b> y después <b>Valija</b>."],
+    ["🗓️", "Poné los días", "Tocá el número de <b>Días</b> y escribí cuántos días dura el viaje."],
+    ["☀️❄️", "Elegí la temporada", "Tocá <b>Verano</b> o <b>Invierno</b> según a dónde vas."],
+    ["🧳", "Tocá Armar valija", "Vestite elige pocas prendas que combinan entre sí."],
+    ["✔️", "Tildá lo que guardás", "En <b>Qué llevar</b>, tocá cada prenda cuando la metés en la valija. Así no te olvidás nada."],
+    ["👕📅", "Un look por día", "Abajo tenés qué ponerte cada día del viaje."]
+  ]},
+  calendario: { titulo: "Cómo anotar lo que te pusiste", pasos: [
+    ["♥", "Guardá el look", "Armá el look en el inicio y tocá <b>Guardar look</b> (o guardalo desde la IA con <b>♥ Guardar look</b>)."],
+    ["☰ ➜ 👤", "Buscalo en Perfil", "Tocá <b>☰</b> ➜ <b>Perfil</b> y en <b>Mis outfits</b> tocá el look que te pusiste."],
+    ["📅", "Tocá Lo usé hoy", "Queda anotado con la fecha de hoy. Si ya lo usaste esta semana, te avisa."],
+    ["🗓️", "Miralo en Calendario", "En <b>☰</b> ➜ <b>Calendario</b> ves cada outfit completo y el día que lo usaste."]
+  ]},
+  copia: { titulo: "Cómo hacer la copia de seguridad", pasos: [
+    ["💾", "Tocá Guardar copia", "Se arma un archivo con todas tus prendas, tu foto, tus looks y las imágenes hechas con IA."],
+    ["📁", "Guardalo en Archivos", "En el menú del iPhone elegí <b>Guardar en Archivos</b>, después <b>iCloud Drive</b> y tocá <b>Guardar</b>."],
+    ["📲", "Para recuperarla", "En el celu nuevo, abrí Vestite ➜ <b>☰</b> ➜ <b>Copia de seguridad</b> ➜ <b>Recuperar desde una copia</b> y elegí ese archivo."],
+    ["🗓️", "Cada tanto", "Hacela cada dos semanas. Vestite te lo recuerda."]
   ]}
 };
 let guiaAct = null, guiaI = 0;
@@ -1188,7 +1223,7 @@ document.getElementById("guiaX").onclick = cerrarGuia;
 document.getElementById("guia").onclick = e => { if (e.target.id === "guia") cerrarGuia(); };
 document.getElementById("guiaAtras").onclick = () => { if (guiaI > 0) { guiaI--; pintarAyuda(); } };
 document.getElementById("guiaSig").onclick = () => { if (guiaI < AYUDAS[guiaAct].pasos.length - 1) { guiaI++; pintarAyuda(); } else cerrarGuia(); };
-const guiaDeVista = v => v === "misprendas" || v === "varias" ? "subir" : v === "app" || v === "probar" ? "look" : null;
+const guiaDeVista = v => ({ misprendas: "subir", varias: "subir", agregar: "subir", app: "look", probar: "look", perfilVista: "foto", deseos: "deseos", valija: "valija", calendario: "calendario", copia: "copia" })[v] || null;
 let vistaActual = "app";
 document.getElementById("btnAyuda").onclick = () => { const g = guiaDeVista(vistaActual); if (g) abrirGuia(g); };
 function irA(vista, titulo) {
