@@ -181,6 +181,7 @@
   .tarjeta .cuadro img { width: 86%; height: 86%; aspect-ratio: auto; object-fit: contain; }
   .mas-btn { margin-left: auto; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--sec); color: #fff; font-size: 26px; line-height: 1; font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
   .mas-btn[hidden] { display: none; }
+  .fx-temp { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 50; }
   .ayuda-btn { margin-left: auto; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--pri); background: #fff; color: var(--pri); font-size: 20px; font-weight: 800; flex: none; }
   .ayuda-btn[hidden] { display: none; }
   .ayuda-btn + .mas-btn { margin-left: 8px; }
@@ -347,6 +348,158 @@
   .puntos button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--pri); }
   .pcard .campo, .pcard .mifoto { box-shadow: none; border: 0; border-bottom: 1px solid #eee; border-radius: 0; padding: 8px 0; margin: 0; }
   .pcard .mifoto { border: 0; }
+  /* generado: colores claros fijos -> variables del modo oscuro */
+body.oscuro { background: var(--card); color: var(--t1); }
+body.oscuro header { color: var(--t2); }
+body.oscuro #hojaGenerar { background: var(--card); }
+body.oscuro .zona-pegar { background: var(--card); }
+body.oscuro .temporadas { background: var(--card); }
+body.oscuro .temporadas button[aria-pressed="true"] { color: var(--sobre); }
+body.oscuro .chips-temp button { border: 1.5px solid var(--linea); background: var(--card); }
+body.oscuro .chips-temp button[aria-pressed="true"] { color: var(--sobre); }
+body.oscuro .interruptor::after { background: var(--card); }
+body.oscuro #hojaAQuien { border: 1.5px solid var(--linea); }
+body.oscuro .cal-look { background: var(--card); }
+body.oscuro .valija-form input { border: 1.5px solid var(--linea); }
+body.oscuro .valija-form .pri { color: var(--sobre); }
+body.oscuro .pegar-deseo { background: var(--card); }
+body.oscuro .campo-d input,body.oscuro .campo-d select { border: 1.5px solid var(--linea); background: var(--card); }
+body.oscuro .fila-link button { background: var(--card); }
+body.oscuro .menu-carga > * { border: 1.5px solid var(--linea); background: var(--card); }
+body.oscuro .menu-carga .pri { color: var(--sobre); }
+body.oscuro .chips-tipo button { border: 1.5px solid var(--linea); background: var(--card); }
+body.oscuro .chips-tipo button[aria-pressed="true"] { color: var(--sobre); }
+body.oscuro .chips-tipo .mas-tipos { border: 1.5px solid var(--linea); background: var(--card); }
+body.oscuro #rNombre { border: 1.5px solid var(--linea); }
+body.oscuro .it-varias { background: var(--card); }
+body.oscuro .it-varias input { border: 1.5px solid var(--linea); }
+body.oscuro .guardar-todas { color: var(--sobre); }
+body.oscuro .rotulo { background: var(--card); }
+body.oscuro .ph { color: var(--t3); }
+body.oscuro .nada { color: var(--t3); }
+body.oscuro .pestanas button[aria-selected="true"] { color: var(--t1); }
+body.oscuro .outfit { background: var(--card); border: 1px solid var(--linea); }
+body.oscuro .outfit .x { background: var(--card); color: var(--t2); }
+body.oscuro .outfit .confirmar { background: var(--card); }
+body.oscuro .outfit .confirmar button { border: 1px solid var(--linea); background: var(--card); }
+body.oscuro .probar { border: 1px solid var(--linea); background: var(--card); color: var(--t1); }
+body.oscuro .switch { border: 1px solid var(--linea); }
+body.oscuro .switch button { background: var(--card); color: var(--t2); }
+body.oscuro .top h1 { color: var(--t2); }
+body.oscuro .menu-btn { border: 1px solid var(--linea); background: var(--card); color: var(--t2); }
+body.oscuro .panel { background: var(--card); }
+body.oscuro .panel button { color: var(--t1); }
+body.oscuro .panel button[aria-current="page"] { background: var(--card); }
+body.oscuro #medidas p,body.oscuro #perfilVista p { color: var(--t2); }
+body.oscuro .campo { background: var(--card); border: 1px solid var(--linea); }
+body.oscuro .campo label { color: var(--t1); }
+body.oscuro .campo small { color: var(--t3); }
+body.oscuro .campo div:last-child { color: var(--t2); }
+body.oscuro .campo input { border: 1px solid var(--linea); }
+body.oscuro #listaPrendas h3 { color: var(--t3); }
+body.oscuro .tarjeta { background: var(--card); border: 1px solid var(--linea); }
+body.oscuro .tarjeta span { color: var(--t2); }
+body.oscuro .tarjeta small { color: var(--t3); }
+body.oscuro .cuadro { background: var(--card); }
+body.oscuro .mas-btn { color: var(--sobre); }
+body.oscuro .ayuda-btn { background: var(--card); }
+body.oscuro .guia-hoja { background: var(--card); }
+body.oscuro .guia-x { background: var(--card); color: var(--t2); }
+body.oscuro .guia-ilu { background: var(--card); }
+body.oscuro .guia-hoja p#guiaTxt { color: var(--t1); }
+body.oscuro .guia-bt button { border: 1px solid var(--linea); background: var(--card); }
+body.oscuro .guia-bt button.pri { color: var(--sobre); }
+body.oscuro .puntos.chicos .todos { background: var(--card); }
+body.oscuro .puntos.chicos .todos[aria-pressed="true"] { color: var(--sobre); }
+body.oscuro #ordenPrendas { border: 1.5px solid var(--linea); background: var(--card); }
+body.oscuro .tarjeta .x { background: var(--card); color: var(--t2); }
+body.oscuro .tarjeta .confirmar { background: var(--card); }
+body.oscuro .tarjeta .confirmar button { border: 1px solid var(--linea); background: var(--card); }
+body.oscuro .vacio { color: var(--t3); }
+body.oscuro #agregar h2 { color: var(--t1); }
+body.oscuro #agregar p { color: var(--t2); }
+body.oscuro .tol { color: var(--t2); }
+body.oscuro .botones button { border: 1px solid var(--linea); background: var(--card); color: var(--t1); }
+body.oscuro #tipos h3 { color: var(--t3); }
+body.oscuro #tipos button { border: 1px solid var(--linea); background: var(--card); color: var(--t1); }
+body.oscuro #nombrePrenda { border: 1px solid var(--linea); }
+body.oscuro #copia > p:first-child { color: var(--t2); }
+body.oscuro .sec-claro { background: var(--card) !important; color: var(--t1) !important; border: 1px solid var(--linea) !important; }
+body.oscuro .opcion { color: var(--t1); }
+body.oscuro .nota { color: var(--t3); }
+body.oscuro #descPrenda { border: 1px solid var(--linea); }
+body.oscuro .aviso-fondo { background: #3a2e12; color: #f0c674; }
+body.oscuro .ia-estado { background: var(--card); }
+body.oscuro .guia-foto { background: var(--card); }
+body.oscuro .guia-marco { background: var(--card); }
+body.oscuro .guia-foto ul { color: var(--t2); }
+body.oscuro .hoja-panel { background: var(--card); }
+body.oscuro .hoja-panel .sub { color: var(--t3); }
+body.oscuro .hoja-panel .fila-btn button { border: 1.5px solid var(--linea); background: var(--card); color: var(--t1); }
+body.oscuro .hoja-panel .fila-btn .pri { color: var(--sobre); }
+body.oscuro .mini-outfit { background: var(--card); }
+body.oscuro .pill { background: var(--card); }
+body.oscuro .pill.fuerte { color: var(--sobre); }
+body.oscuro .pill.alerta { background: #3a2e12; color: #f0c674; }
+body.oscuro .nota-sugerencia { background: var(--card); }
+body.oscuro .banner { background: #3a2e12; color: #f0c674; }
+body.oscuro .banner button { color: var(--sobre); }
+body.oscuro .banner .cerrar { color: #f0c674; }
+body.oscuro .pasos { color: var(--t2); }
+body.oscuro #textoIA { background: var(--card); border: 1px solid var(--linea); }
+body.oscuro details { color: var(--t2); }
+body.oscuro .sec { border: 1px solid var(--linea); background: var(--card); color: var(--t1); }
+body.oscuro .mifoto { background: var(--card); border: 1px solid var(--linea); }
+body.oscuro .mifoto small { color: var(--t3); }
+body.oscuro .menu-btn { color: var(--sobre); }
+body.oscuro .switch { background: var(--card); }
+body.oscuro .switch button { background: var(--card); }
+body.oscuro .switch button[aria-pressed="true"] { color: var(--sobre); }
+body.oscuro #guardarOutfit { background: var(--card); }
+body.oscuro #probarIA { color: var(--sobre); }
+body.oscuro .ph { background: var(--card); }
+body.oscuro .perfil button { background: var(--card); }
+body.oscuro .perfil button[aria-pressed="true"] { color: var(--sobre); }
+body.oscuro .pcard { background: var(--card); }
+body.oscuro .avatar { color: var(--sobre); }
+body.oscuro #nombreUsuario { border: 1px solid var(--linea); }
+body.oscuro .chips button { border: 1.5px solid var(--linea); background: var(--card); }
+body.oscuro .chips button[aria-pressed="true"] { color: var(--sobre); }
+body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid var(--linea); }
+
+  /* ---------- Modo oscuro: negro, gris oscuro y dorado ---------- */
+  body.oscuro { --pri: #d4a85a; --sec: #d4a85a; --texto: #f2efe8; --t1: #f2efe8; --t2: #c9c4ba; --t3: #8f8a80; --sobre: #16140f;
+    --bg: #0e0e10; --card: #1a1a1d; --card2: #232327; --linea: #34343a; --f1: #0e0e10; --f2: #0e0e10; --f3: #0e0e10; }
+  body.oscuro.grafito { --bg: #1e1e21; --card: #2a2a2e; --card2: #333338; --linea: #45454c; --f1: #1e1e21; --f2: #1e1e21; --f3: #1e1e21; }
+  html:has(body.oscuro) { background: var(--bg); }
+  body.oscuro { background: var(--bg) !important; color: var(--t1); }
+  body.oscuro .top h1, body.oscuro .pestanas button[aria-selected="true"] { color: var(--t1); }
+  body.oscuro .pestanas button { color: var(--t3); }
+  body.oscuro .pestanas button[aria-selected="true"] { box-shadow: inset 0 -2px 0 var(--pri); }
+  body.oscuro .menu-btn, body.oscuro .mas-btn, body.oscuro .guardar, body.oscuro .botones .pri, body.oscuro #probarIA, body.oscuro .guardar-todas { background: var(--pri); color: var(--sobre); }
+  body.oscuro #guardarOutfit, body.oscuro .ayuda-btn { background: transparent; color: var(--pri); border-color: var(--pri); }
+  body.oscuro .sec, body.oscuro .switch, body.oscuro .switch button { background: var(--card); color: var(--t1); border-color: var(--linea); }
+  body.oscuro .switch button[aria-pressed="true"], body.oscuro .temporadas button[aria-pressed="true"] { background: var(--pri); color: var(--sobre); }
+  body.oscuro .tarjeta, body.oscuro .outfit, body.oscuro .campo, body.oscuro .mifoto, body.oscuro .pcard, body.oscuro .ia-estado, body.oscuro .caja, body.oscuro .nota-sugerencia { background: var(--card); border: 1px solid var(--linea); box-shadow: none; color: var(--t1); }
+  body.oscuro .cuadro, body.oscuro .guia-ilu, body.oscuro .guia-x { background: var(--card2); }
+  body.oscuro .tarjeta .nom, body.oscuro .hoja-panel h3, body.oscuro .guia-hoja h3 { color: var(--t1); }
+  body.oscuro .tarjeta small, body.oscuro .nota, body.oscuro .guia-tit { color: var(--t3); }
+  body.oscuro .guia-hoja, body.oscuro .hoja-panel, body.oscuro .panel { background: var(--card); color: var(--t1); }
+  body.oscuro .guia-hoja p#guiaTxt { color: var(--t2); }
+  body.oscuro .guia-bt button { background: var(--card2); color: var(--t1); border-color: var(--linea); }
+  body.oscuro .guia-bt button.pri { background: var(--pri); color: var(--sobre); }
+  body.oscuro .panel button { color: var(--t1); }
+  body.oscuro .panel button[aria-current="page"] { background: color-mix(in srgb, var(--pri) 18%, var(--card)); }
+  body.oscuro input, body.oscuro select, body.oscuro textarea { background: var(--card2); color: var(--t1); border-color: var(--linea); }
+  body.oscuro .chips button { background: var(--card); color: var(--t1); border-color: var(--linea); }
+  body.oscuro .chips button[aria-pressed="true"] { background: var(--pri); color: var(--sobre); border-color: var(--pri); }
+  body.oscuro .ph { background: var(--card); }
+  body.oscuro .toast { background: rgba(212,168,90,.95); color: var(--sobre); }
+  body.oscuro .flecha { color: var(--pri); }
+  body.oscuro .pill { background: var(--card); color: var(--t1); border-color: var(--linea); }
+  body.oscuro .pill.fuerte { background: var(--pri); color: var(--sobre); }
+  body.oscuro .puntos.chicos .todos { color: var(--t1); box-shadow: 0 0 0 1.5px var(--linea); }
+  body.oscuro .puntos.chicos .todos[aria-pressed="true"] { background: var(--pri); color: var(--sobre); box-shadow: none; }
 </style>
 </head>
 <body data-perfil="hombre">
@@ -681,7 +834,36 @@ function pintarTemporada() {
   document.body.dataset.temporada = temporada();
   document.querySelectorAll("#temporadas button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === temporada())));
 }
-function cambiarTemporada(t) { estado.temporada = t; guardar(); pintarTemporada(); pintarCollage(); }
+// Efecto sutil al cambiar de temporada: copos en Invierno, ola de playa en Verano (~2,5 s, no tapa nada)
+function efectoTemporada(temp) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.querySelectorAll(".fx-temp").forEach(c => c.remove());
+  const c = document.createElement("canvas"); c.className = "fx-temp"; document.body.appendChild(c);
+  const W = c.width = innerWidth * 2, H = c.height = innerHeight * 2, x = c.getContext("2d"), R = Math.random;
+  const t0 = performance.now(), DUR = 2600, copos = [];
+  if (temp === "invierno") for (let i = 0; i < 38; i++) copos.push({ x: R() * W, y: -R() * H * .5, vx: (R() - .5) * .8, vy: 2 + R() * 2.5, r: 4 + R() * 7, rot: R() * 6, sw: R() * 6 });
+  const fr = () => {
+    const t = (performance.now() - t0) / DUR; x.clearRect(0, 0, W, H);
+    if (t >= 1) { c.remove(); return; }
+    const env = Math.min(1, t * 4, (1 - t) * 3);
+    if (temp === "invierno") {
+      for (const p of copos) {
+        p.x += p.vx + Math.sin(t * 8 + p.sw) * .8; p.y += p.vy * 2; p.rot += .02;
+        x.save(); x.translate(p.x, p.y); x.rotate(p.rot); x.globalAlpha = env; x.strokeStyle = "#fff"; x.lineWidth = Math.max(1.5, p.r / 3); x.shadowColor = "rgba(90,150,255,.95)"; x.shadowBlur = 6;
+        for (let k = 0; k < 3; k++) { x.rotate(Math.PI / 3); x.beginPath(); x.moveTo(-p.r, 0); x.lineTo(p.r, 0); x.stroke(); }
+        x.restore();
+      }
+    } else {
+      const g = x.createLinearGradient(0, 0, 0, H * .4); g.addColorStop(0, `rgba(255,200,90,${.45 * env})`); g.addColorStop(1, "rgba(255,200,90,0)"); x.fillStyle = g; x.fillRect(0, 0, W, H * .4);
+      const nivel = H * (1 - .22 * Math.sin(Math.PI * t)), ola = (i, d) => nivel + Math.sin(i / 60 + t * 12 + d) * 14;
+      for (const [al, d] of [[.28, 0], [.18, 40]]) { x.beginPath(); x.moveTo(0, H); for (let i = 0; i <= W; i += 10) x.lineTo(i, ola(i, d)); x.lineTo(W, H); x.closePath(); x.fillStyle = `rgba(56,189,248,${al * env * 1.6})`; x.fill(); }
+      x.strokeStyle = `rgba(255,255,255,${.8 * env})`; x.lineWidth = 3; x.beginPath(); for (let i = 0; i <= W; i += 10) x.lineTo(i, ola(i, 0)); x.stroke();
+    }
+    requestAnimationFrame(fr);
+  };
+  requestAnimationFrame(fr);
+}
+function cambiarTemporada(t) { const antes = estado.temporada; estado.temporada = t; guardar(); pintarTemporada(); pintarCollage(); if (antes !== t) efectoTemporada(t); }
 document.querySelectorAll("#temporadas button").forEach(b => b.onclick = () => cambiarTemporada(b.dataset.t));
 pintarTemporada();
 function pintarFila(slot) {
