@@ -184,6 +184,18 @@
   .bienvenida { position: fixed; inset: 0; z-index: 70; overflow-y: auto; display: flex; flex-direction: column; align-items: center; text-align: center;
     padding: calc(28px + env(safe-area-inset-top)) 24px calc(22px + env(safe-area-inset-bottom)); background: linear-gradient(160deg, var(--f1), var(--f2) 50%, var(--f3)); color: var(--texto); }
   .bienvenida[hidden] { display: none; }
+  .mudanza { position: fixed; inset: 0; z-index: 80; background: rgba(20,30,60,.55); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .mudanza[hidden] { display: none; }
+  .mudanza .caja { background: var(--card, #fff); color: var(--texto); border-radius: 24px; padding: 24px 22px; text-align: center; max-width: 380px; width: 100%; box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+  .mudanza .icono { font-size: 44px; } .mudanza h2 { font-size: 21px; margin: 4px 0 6px; }
+  .mudanza p { margin: 0 0 14px; opacity: .8; }
+  .mudanza ol { text-align: left; background: var(--f1); border-radius: 14px; padding: 12px 14px 12px 32px; margin: 0 0 14px; line-height: 1.55; }
+  body.oscuro .mudanza ol { background: var(--card2); }
+  .mudanza .b1, .mudanza .b2 { display: block; width: 100%; border: 0; border-radius: 14px; padding: 13px; color: #fff; font: inherit; font-size: 16px; font-weight: 600; margin-bottom: 8px; text-decoration: none; box-sizing: border-box; }
+  .mudanza .b1 { background: var(--sec); } .mudanza .b2 { background: var(--pri); }
+  body.oscuro .mudanza .b1, body.oscuro .mudanza .b2 { color: var(--sobre); }
+  .mudanza .tarde { border: 0; background: none; color: inherit; opacity: .6; font: inherit; padding: 6px; }
+  .mudanza .estado { font-size: 14px; min-height: 1em; margin: 0 0 8px; }
   .bv-ico { width: 76px; height: 76px; border-radius: 20px; box-shadow: 0 6px 18px rgba(0,0,0,.15); }
   .bienvenida h1 { font-size: 26px; margin: 16px 0 4px; }
   .bv-lead { font-size: 16px; color: color-mix(in srgb, var(--texto) 75%, #fff); margin: 0 0 16px; }
@@ -558,6 +570,15 @@ body.oscuro .pcard .campo,body.oscuro .pcard .mifoto { border-bottom: 1px solid 
   <button class="ayuda-btn" id="btnAyuda" aria-label="Cómo se hace">?</button>
   <button class="mas-btn" id="btnAgregar" aria-label="Agregar prenda" hidden>+</button>
 </div>
+<div class="mudanza" id="mudanza" hidden><div class="caja">
+  <div class="icono">📦</div><h2>La app se mudó</h2>
+  <p>Ahora se llama <b>Vestite</b> y tiene link nuevo. Para llevarte tu ropa, seguí estos dos pasos:</p>
+  <ol><li>Tocá <b>Hacer copia</b> y guardá el archivo en Archivos.</li><li>Tocá <b>Ir a Vestite</b>, agregala a la pantalla de inicio y en Copia de seguridad elegí <b>Recuperar</b>.</li></ol>
+  <p class="estado" id="mudEstado"></p>
+  <button type="button" class="b1" id="mudCopia">1. Hacer copia</button>
+  <a class="b2" id="mudIr" href="https://zeroko-ar.github.io/vestite/" target="_blank" rel="noopener">2. Ir a Vestite</a>
+  <button type="button" class="tarde" id="mudTarde">Más tarde</button>
+</div></div>
 <div class="bienvenida" id="bienvenida" hidden>
   <img class="bv-ico" id="bvIco" src="iconos/hombre-192.png" alt="">
   <h1>¡Hola! Bienvenido a Vestite</h1>
@@ -1208,6 +1229,15 @@ document.getElementById("exportar").onclick = async () => {
     localStorage.setItem("placard-ultimaCopia", String(Date.now()));
   } catch (e) { aviso.textContent = e.name === "AbortError" ? "" : "No se pudo: " + e.message; }
 };
+// Aviso de mudanza: solo en el link viejo (/Placard/)
+(() => {
+  if (!/^\/placard\//i.test(location.pathname)) return;
+  const m = document.getElementById("mudanza"), est = document.getElementById("mudEstado"), av = document.getElementById("avisoCopia");
+  m.hidden = false;
+  new MutationObserver(() => { est.textContent = av.textContent; if (/^Copia lista/.test(av.textContent)) document.getElementById("mudCopia").textContent = "✓ Copia hecha"; }).observe(av, { childList: true, characterData: true, subtree: true });
+  document.getElementById("mudCopia").onclick = () => document.getElementById("exportar").click();
+  document.getElementById("mudTarde").onclick = () => { m.hidden = true; };
+})();
 document.getElementById("importar").onchange = async e => {
   const f = e.target.files[0], aviso = document.getElementById("avisoCopia"); if (!f) return;
   try {
